@@ -403,12 +403,12 @@ function openMenuPage(page){if(page==='fruit')return fruitMenuPop();if(page==='p
  if(page==='attack')return statuePop();if(page==='bake')return bakeMenuPop();if(page==='upgrade')return upgradeMenuPop();if(page==='defend')return defendMenuPop();if(page==='preplaced')return prePlacedPop();if(page==='help')return helpPop()}
 function farmingMenuPop(){popup(menuHead('Fruit › Farming','Farming','Basic farms 1 tile · Bow farms 3×3')
  +'<div class="menuTools">'+roleToggleBtn('plant','Planting','berry-icon',G.autoPlant!==false)+'<span>Planting '+(G.autoPlant===false?'off':'on')+'</span></div>'
- +'<div class="menuTools"><button id="menuBerryMode" class="'+(G.mode==='berry'?'sel':'')+'"><img alt="" src="'+menuIcon('berry-icon')+'" style="width:42px;height:42px;object-fit:contain;vertical-align:middle"> Summon · plant · reap</button></div>'
+ +'<div class="menuTools"><button id="menuBerryMode" class="'+(G.mode==='berry'?'sel':'')+'"><img alt="" src="'+menuIcon('berry-icon')+'" style="width:42px;height:42px;object-fit:contain;vertical-align:middle"> Summon warriors</button></div>'
  +'<div class="menuTools"><button id="menuShovelTill" class="'+(G.mode==='shovel'?'place':'')+'"><img alt="" src="'+menuIcon('shovel')+'" style="width:42px;height:42px;object-fit:contain;vertical-align:middle"> Till land</button>'
  +'<button id="menuShovelRemove" class="'+(G.mode==='shovelRemove'?'remove':'')+'">Remove tilled land</button></div>'
  +'<button id="menuBack">Back</button>');$('pop').dataset.page='farming';
  wireRoleToggles(farmingMenuPop);$('menuBack').onclick=fruitMenuPop;
- $('menuBerryMode').onclick=()=>{G.mode=G.mode==='berry'?null:'berry';toast(G.mode==='berry'?'Tap empty ground to summon · tap farmland to plant or reap':'Summon mode off');farmingMenuPop();updateUI()};
+ $('menuBerryMode').onclick=()=>{G.mode=G.mode==='berry'?null:'berry';toast(G.mode==='berry'?'Tap anywhere to summon — farmland, walls and ovens all work':'Summon mode off — tap farmland to plant or reap, tap an oven to bake');farmingMenuPop();updateUI()};
  $('menuShovelTill').onclick=()=>{G.mode=G.mode==='shovel'?null:'shovel';toast(G.mode==='shovel'?'Tap or drag to till new land (free) — tap Till land again to turn the shovel off':'Shovel off');farmingMenuPop();updateUI()};
  $('menuShovelRemove').onclick=()=>{G.mode=G.mode==='shovelRemove'?null:'shovelRemove';toast(G.mode==='shovelRemove'?'Tap or drag over tilled land to remove it — tap Remove tilled land again to turn it off':'Remove tilled land off');farmingMenuPop();updateUI()}}
 function buildingMenuPop(){const ovens=G.land&&G.land.furnaces?G.land.furnaces.length:0;
@@ -455,15 +455,15 @@ function defendMenuPop(){if(G.invasion){if(!G.invasionUpgradePrompt)prePlacedPop
    searchable, tappable questions in the top menu strip. The game stays visible
    underneath (map fits below the strip) and help stays open until Back. */
 const HELP_QA=[
-["How do I get more strawberries?","Reap a full strawberry bush to get +3 strawberries. Planting costs 1 strawberry, and a bush grows one stage about every 5 seconds until it is full. Basic and Bow warriors plant and reap for you, or tap farmland yourself in Summon · plant · reap mode. You can also loot strawberries in war."],
+["How do I get more strawberries?","Reap a full strawberry bush to get +3 strawberries. Planting costs 1 strawberry, and a bush grows one stage about every 5 seconds until it is full. Basic and Bow warriors plant and reap for you, or tap farmland yourself (with Summon warriors turned off). You can also loot strawberries in war."],
 ["Why can’t I spend my last strawberry?","Your last strawberry is always saved for planting, so you can never get stuck with no way to grow more. Summoning, baking, and placing warriors in war all stop at 1 strawberry left — only planting can spend it."],
 ["How do I get pies?","Bake strawberries in an oven: 1 strawberry makes 1 pie, up to 20 at a time, taking about 3 seconds. Tap an oven to bake yourself, or let Spear warriors auto-bake when you have more than 20 strawberries. Breaking enemy walls in war also pays pies."],
-["How do I summon a warrior?","Open Fruit › Warriors (or Farming) and tap Summon · plant · reap, then tap empty ground. Each warrior costs 1 strawberry and starts at level 1. At home you can summon inside or outside your own fence — they will walk back in to work."],
+["How do I summon a warrior?","Open Fruit › Warriors (or Farming) and tap Summon warriors, then tap anywhere — farmland, walls, ovens, and grey ring spaces all work, inside or outside your own fence. Each warrior costs 1 strawberry and starts at level 1. Only your statue itself cannot hold a warrior. Turn Summon warriors off to plant/reap farmland or bake at an oven by tapping."],
 ["What do the warrior types do?","Basic warriors farm 1 tile (plant + reap). Bow warriors farm the 3×3 around a plot — tilling, planting, and reaping. Spear warriors bake pies at ovens. Sword warriors build and upgrade your ring walls. In a fight, swords hit the next tile, spears reach 2 tiles, and bows shoot up to 5 tiles."],
 ["How do I change a warrior’s type?","Open Fruit › Warriors. The + button turns a Basic warrior into that type, and − turns one back into Basic. Your total number of warriors stays the same, and they keep their level. You need a spare Basic warrior to convert."],
 ["What is Place a century?","In Fruit › Warriors, Place a century places 99 strawberries as 33 Spear, 33 Sword, and 33 Bow warriors (level 1, no pies). You need at least 100 strawberries so your last one stays saved for planting, and any extra strawberries stay unspent. With fewer, it places all but your last strawberry, split evenly between Spear, Sword, and Bow."],
 ["How do I hide or recall my warriors?","Both are in Fruit › Warriors. Hide warriors makes them invisible so they do not block your taps — they keep working. Recall all warriors removes every warrior and refunds 1 strawberry each, plus their upgrade pies back (level 2 = 1 pie, level 3 = 3 pies)."],
-["How do I plant and reap myself?","Tap Summon · plant · reap in Fruit › Warriors or Farming, then tap farmland. Tapping a full bush reaps it for +3 strawberries. Tapping empty tilled land plants a bush for 1 strawberry. You can even do this while you are being attacked."],
+["How do I plant and reap myself?","With Summon warriors turned off, tap farmland. Tapping a full bush reaps it for +3 strawberries. Tapping empty tilled land plants a bush for 1 strawberry. You can even do this while you are being attacked."],
 ["How does tilling work?","Open Fruit › Farming and tap Till land — the shovel is free. Tap or drag on grass to make tilled land where bushes can grow. Remove tilled land takes it away again: shoveling a bush gives 1 strawberry back, bare tilled land gives nothing. Tilling an oven swaps it for tilled land and puts the oven in your inventory."],
 ["How do ovens work?","Place ovens in Fruit › Building for 20 pies each (free if you have one in inventory). Tap an oven to bake up to 20 strawberries into pies in about 3 seconds; each oven bakes on its own. Remove oven puts an oven back in inventory, but a baking oven cannot be removed. Placing an oven on tilled land replaces the plot and refunds the bush."],
 ["What are the job toggles?","They turn each auto job on or off: Planting in Fruit › Farming, Auto-baking in Pie › Bake pies, and Auto-build walls in Fruit › Building or Pie › Defend. Bright yellow means on; greyed out with a red slash means off. Manual planting, reaping, and baking still work while a job is off, and sword warriors keep upgrading walls even when auto-build is paused."],
@@ -472,7 +472,7 @@ const HELP_QA=[
 ["How do I make my land bigger?","Open Fruit › Building and tap Expand land. Your border grows by 1 tile on every side (15×15, then 17×17, and so on). It costs 100 pies the first time, then 200, then 300 — 100 more each time."],
 ["How do I attack an enemy?","Open Pie › Attack and choose one of the 5 enemies: Albion, Chandler, Seascape, Camarosa, or Jewel. Your home soldiers are cashed back in as strawberries and pies first, then you place warriors outside that enemy’s fence. Each enemy copies your army size, wall strength, farms, and ovens, so a bigger kingdom means tougher enemies. Damage you do to each enemy stays with that enemy, and they slowly rebuild while you play at home. Destroy all 5 statues to win. Tap Retreat to end an attack early and come home."],
 ["How do I retreat from a battle?","While attacking an enemy, tap the Retreat button at the bottom left. The attack ends and you return home with your surviving warriors. You keep any loot you grabbed, and the damage you did to that enemy stays while they slowly rebuild. There is no retreat while your own kingdom is being attacked — defend it, or tap Home and the attack will still be waiting when you come back."],
-["How much does a warrior cost in war?","Tap a warrior picture at the top, then tap the ground — one warrior per tap, 1 strawberry each. They automatically come in at the highest level your pies allow: 3 or more pies = level 3 (costs 3 pies), 1–2 pies = level 2 (costs 1 pie), no pies = level 1. Attacking places them outside the enemy fence; defending places reinforcements inside yours."],
+["How much does a warrior cost in war?","Tap a warrior picture at the top, then tap the ground — one warrior per tap, 1 strawberry each. They automatically come in at the highest level your pies allow: 3 or more pies = level 3 (costs 3 pies), 1–2 pies = level 2 (costs 1 pie), no pies = level 1. Attacking places them outside the enemy fence; defending places reinforcements inside yours — anywhere inside, even on farmland, walls, or ovens, so a full kingdom never blocks you. Only your statue itself cannot hold a warrior."],
 ["What happens when I am attacked?","About every 5 minutes at home, invaders spawn outside your fence — as many as you have warriors, at your levels. You may be asked if you want to upgrade all your warriors first. Place reinforcements with the warrior pictures, reap bushes by tapping them, or take over a defender with the eye button. Damage to your warriors, walls, and statue is saved — nothing heals when the attack ends."],
 ["What do I loot in war?","Breaking a wall pays pies: wood 1, stone 2, gold 3. Running over farmland loots the bush for 1, 2, or 3 strawberries depending on how grown it is. Every hit on the statue pays 1 strawberry. Ovens are left alone. Invaders loot the same things from you, so defend your farms and walls."],
 ["How do I take over a warrior?","In a battle or invasion, tap the eye button at the top right, then tap one of your warriors. A taken-over warrior has 10× lives: level 1 = 10, level 2 = 20, level 3 = 30. Move with the joystick and ATTACK button on phone, or WASD and Space on computer. Let go (or Esc) to go back to watching. If your warrior dies, you jump to the nearest living ally."],
@@ -506,8 +506,8 @@ function homeWarriorPop(){const count=t=>G.warriors.filter(w=>w.type===t).length
  +'<div class="saveRow warRow"><div class="saveInfo"><b>Spear</b><br><small>Bakes at ovens above 20 strawberries</small></div>'+conv('spear')+'</div>'
  +'<div class="saveRow warRow"><div class="saveInfo"><b>Sword</b><br><small>Builds ring walls · wall inventory '+(G.wallInv||0)+' · wall upgrades continue when paused</small></div>'+conv('sword')+'</div>'
  +'<div class="saveRow warRow"><div class="saveInfo"><b>Bow</b><br><small>Farms 3×3: tills, plants + reaps</small></div>'+conv('bow')+'</div>'
- +'<br><button id="menuSummon" class="'+(G.mode==='berry'?'sel':'')+'">Summon · plant · reap</button><button id="placeCentury" title="Place a century: 99 strawberries as 33 Spear, 33 Sword and 33 Bow (level 1, no pies). With fewer strawberries, places all but your last one, split evenly. Your last strawberry stays for planting and extra strawberries stay unspent" '+(centurySplit()?'':'disabled')+'>Place a century</button><br><button id="hideWarriors"'+(G.hideWarriors?' class="sel"':'')+'>'+(G.hideWarriors?'Show warriors':'Hide warriors')+'</button><button id="recallWarriors" '+(G.warriors.length?'':'disabled')+'>Recall all warriors</button><button id="menuBack">Back</button>');$('pop').dataset.page='warriors';
- $('menuBack').onclick=fruitMenuPop;$('menuSummon').onclick=()=>{G.mode=G.mode==='berry'?null:'berry';toast(G.mode==='berry'?'Tap empty ground to summon · tap farmland to plant or reap':'Summon mode off');homeWarriorPop();updateUI()};
+ +'<br><button id="menuSummon" class="'+(G.mode==='berry'?'sel':'')+'">Summon warriors</button><button id="placeCentury" title="Place a century: 99 strawberries as 33 Spear, 33 Sword and 33 Bow (level 1, no pies). With fewer strawberries, places all but your last one, split evenly. Your last strawberry stays for planting and extra strawberries stay unspent" '+(centurySplit()?'':'disabled')+'>Place a century</button><br><button id="hideWarriors"'+(G.hideWarriors?' class="sel"':'')+'>'+(G.hideWarriors?'Show warriors':'Hide warriors')+'</button><button id="recallWarriors" '+(G.warriors.length?'':'disabled')+'>Recall all warriors</button><button id="menuBack">Back</button>');$('pop').dataset.page='warriors';
+ $('menuBack').onclick=fruitMenuPop;$('menuSummon').onclick=()=>{G.mode=G.mode==='berry'?null:'berry';toast(G.mode==='berry'?'Tap anywhere to summon — farmland, walls and ovens all work':'Summon mode off — tap farmland to plant or reap, tap an oven to bake');homeWarriorPop();updateUI()};
  $('recallWarriors').onclick=()=>recallWarriorsPop();
  $('placeCentury').onclick=()=>placeCentury();
  $('hideWarriors').onclick=()=>{G.hideWarriors=!G.hideWarriors;G.mode=null;dragTool=null;toast(G.hideWarriors?'Warriors hidden — tap Show warriors to bring them back':'Warriors shown');homeWarriorPop();updateUI()};
@@ -550,15 +550,12 @@ function cashInWarriors(){const list=G.warriors.filter(w=>w.hp>0);/* all soldier
  G.cashed={n:list.length,berries,pies};return G.cashed}
 function placeNewWarrior(x,y){const sel=G.placeNew;if(!sel)return false;const level=autoWarLevel(),pieCost=NEW_LEVEL_PIES[level];/* auto highest level pies allow, one warrior per tap */
  if(G.berries<2){toast(G.berries<1?'No strawberries — reap or loot to place a warrior':'Keep your last strawberry for planting');G.placing=false;G.placeNew=null;updateUI();return true}
- const spots=[];
- for(let ty=0;ty<W;ty++)for(let tx=0;tx<W;tx++){
-  if(G.invasion){if(!inside(tx,ty)||wallAt(tx,ty)||plotAt(tx,ty)||furnaceAt(tx,ty)||statueTile(tx,ty))continue}
-  else if(tx>=IN-1&&tx<=IN2+1&&ty>=IN-1&&ty<=IN2+1)continue;
-  spots.push({x:tx,y:ty,d:Math.hypot(tx-x,ty-y)})}
- spots.sort((a,b)=>a.d-b.d);
- if(!spots.length){toast('No room to place a warrior there');return true}
+ /* Jacob Dec 18: place exactly where tapped — farmland, walls, ovens and grey ring spaces are all fine; only the zone and the statue footprint block placement */
+ if(G.invasion){if(!inside(x,y)){toast('Place new warriors inside your fence');return true}
+  if(statueTile(x,y)){toast('That is your statue — place warriors around it');return true}}
+ else if(x>=IN-1&&x<=IN2+1&&y>=IN-1&&y<=IN2+1){toast('Place warriors outside the fence');return true}
  G.berries--;G.pies-=pieCost;
- const w=newWarrior(spots[0].x,spots[0].y,false,sel.type,level);w.placed=true;w.post={x:w.x,y:w.y};G.warriors.push(w);
+ const w=newWarrior(x,y,false,sel.type,level);w.placed=true;w.post={x:w.x,y:w.y};G.warriors.push(w);
  if(G.screen==='battle')G.battlePlacedOnce=true;
  G.reinforcePrompted=false;
  const keep=G.berries>=2;if(!keep){G.placing=false;G.placeNew=null}
@@ -694,7 +691,7 @@ function handleTap(e){if(G.screen==='home'||G.screen==='cut')return;if(G.invasio
    if(G.placeNew)return placeNewWarrior(x,y);
    return toast('Tap a warrior picture at the top first')}return toast('Tap a warrior picture at the top to place a warrior, or tap a placed warrior to take over')}
  if(G.invasion){if(G.placing&&G.placeNew){if(!inside(x,y))return toast('Place new warriors inside your fence');
-   if(wallAt(x,y)||plotAt(x,y)||furnaceAt(x,y)||statueTile(x,y))return toast('That space is taken');
+   if(statueTile(x,y))return toast('That is your statue — place warriors around it');
    return placeNewWarrior(x,y)}
   const plot=plotAt(x,y);
   if(plot&&plot.stage===3){plot.stage=4;plot.timer=0;plot.claim=null;G.berries+=3;toast('+3 strawberries (reaped)');updateCounters();return}
@@ -704,11 +701,10 @@ function handleTap(e){if(G.screen==='home'||G.screen==='cut')return;if(G.invasio
   if(mine)return warriorPop(mine);return toast('Tap a warrior to take over, tap full bushes to reap, tap a warrior picture at the top for reinforcements, or the warrior button for pre-placed warriors')}
  const w=G.hideWarriors?null:warriorNear(x,y,G.warriors),wall=wallAt(x,y),plot=plotAt(x,y),furn=furnaceAt(x,y),statue=statueTile(x,y);
  if(furn&&G.mode==='ovenRemove'){if(furn.bake)return toast('That oven is baking — wait for it to finish');G.warriors.forEach(v=>{if(v.task===furn){v.task=null;v.taskKind=null;v.actT=0;v.path=[]}});G.land.furnaces=G.land.furnaces.filter(v=>v!==furn);G.land.furnace=G.land.furnaces[0]||null;G.ovenInv=(G.ovenInv||0)+1;toast('Oven put in inventory ('+G.ovenInv+')');updateUI();return}
- if(furn&&G.mode!=='shovel'&&(typeof dragTool==='undefined'||!dragTool))return furnacePop(furn);
- if(G.mode==='berry'){if(w)return toast(w.type[0].toUpperCase()+w.type.slice(1)+' warrior · Level '+w.level+' — use the warrior button to change types');
-  if(plot){if(plot.stage===3){plot.stage=4;plot.timer=0;plot.claim=null;G.berries+=3;toast('+3 strawberries')}else if(plot.stage===4||plot.stage===0){if(G.berries<1)toast('Planting needs 1 strawberry — reap a full bush or shovel a bush');else{G.berries--;plot.stage=1;plot.timer=0;plot.claim=null;toast('Planted (-1 strawberry)')}}else toast('Still growing');updateUI();return}
-  /* home summon allowed inside OR outside own fence (Jacob Dec 17); enemy fence still blocked in battle */
-  if(wall||statue)return toast('That space is taken');if(G.berries<1)return toast('You need 1 strawberry — reap a bush');if(G.berries===1)return toast('Keep your last strawberry for planting');
+ if(furn&&G.mode!=='shovel'&&G.mode!=='berry'&&(typeof dragTool==='undefined'||!dragTool))return furnacePop(furn);
+ if(G.mode==='berry'){
+  /* Jacob Dec 18: summon anywhere — farmland, walls, ovens, grey ring spaces, inside OR outside own fence; only the statue footprint blocks. Plant/reap and baking taps work with summon mode off. */
+  if(statue)return toast('That is your statue — summon warriors around it');if(G.berries<1)return toast('You need 1 strawberry — reap a bush');if(G.berries===1)return toast('Keep your last strawberry for planting');
   G.berries--;G.warriors.push(newWarrior(x,y));toast('Warrior summoned — use the warrior button to choose types');updateUI();return}
  if(G.mode==='wall'||G.mode==='wallRemove')return toast('Sword warriors build ring walls automatically — pause/resume in the warrior menu Sword row');
  if(G.mode==='shovel'||G.mode==='shovelRemove'){
