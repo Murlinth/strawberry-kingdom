@@ -161,7 +161,7 @@ const IMG={};['grass','tuft','flower','fence','tilled','land1','land2','land3','
 const SHEET={},TYPES=['basic','spear','sword','bow'];
 for(const t of TYPES)for(let l=1;l<=3;l++)for(const a of['idle','walk','act','jab','slash','draw']){const k=(t==='basic'?'normal':t)+'-'+l+'-'+a,im=new Image();if(ASSETS[k]){im.src=ASSETS[k];SHEET[k]=im}}
 let seed=7;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648},ri=n=>Math.floor(rnd()*n);let uid=1;
-const G={screen:'home',mode:null,berries:0,pies:0,wallInv:0,ovenInv:0,land:null,warriors:[],enemies:[],arrows:[],placing:false,control:null,keys:{},joy:{x:0,y:0},attackHeld:false,bake:null,msg:'',msgT:0,msgHistory:[],over:null,invasion:false,nextAttack:300,bot:null,foes:[null,null,null,null,null],foeIdx:0,won:false,hideWarriors:false,autoBuild:true,autoPlant:true,autoBake:true};window.G=G;
+const G={screen:'home',mode:null,berries:0,pies:0,wallInv:0,ovenInv:0,land:null,warriors:[],enemies:[],arrows:[],placing:false,control:null,keys:{},joy:{x:0,y:0},attackHeld:false,bake:null,msg:'',msgT:0,msgHistory:[],over:null,invasion:false,nextAttack:300,bot:null,foes:[null,null,null,null,null],foeIdx:0,won:false,hideWarriors:false,autoBuild:true,autoPlant:true,autoBake:true,defaultTap:'warrior'};window.G=G;
 let _warSig='';let attackFromSword=false;/* sword tab opens the same Attack page as Pie > Attack; Back returns to wherever he came from */
 function updateCounters(){const b=$('berryN'),p=$('pieN');if(b&&b.textContent!=G.berries)b.textContent=G.berries;if(p&&p.textContent!=G.pies)p.textContent=G.pies;if(typeof updateWarBar==='function')updateWarBar()}
 /* Message history (Jacob Dec 19): informational messages no longer pop up at
@@ -196,15 +196,19 @@ function clearRingOccupants(){let n=0;G.land.plots=G.land.plots.filter(p=>{if(!r
  G.land.furnace=G.land.furnaces[0]||null;G.bake=G.land.furnace?G.land.furnace.bake:null;
  G.warriors.forEach(w=>{if(w.task&&((w.taskKind==='farm'&&!G.land.plots.includes(w.task))||(w.taskKind==='bake'&&!G.land.furnaces.includes(w.task)))){w.task=null;w.taskKind=null;w.actT=0;w.path=[]}});return n}
 function majorityWallTier(home){if(!home||!home.walls||!home.walls.length)return 1;const c=[0,0,0,0];home.walls.forEach(w=>c[Math.max(1,Math.min(3,w.level||1))]++);let best=1;for(let lv=2;lv<=3;lv++)if(c[lv]>=c[best])best=lv;return best}
-function makeLand(bot=false,home=null){const land={plots:[],walls:[],furnace:null,furnaces:[],statueHp:100,statueMax:100,statueStage:0,bot,expansions:bot?((home&&home.expansions)||EXP):EXP};
- if(bot){/* Solo bot mimics Jacob: same auto-ring walls at the majority tier of his walls, farm ring + oven block counts mimicked */
-  const lv=majorityWallTier(home||G.land),bp=ringBlueprint(land.expansions);
-  for(const t of bp.walls)land.walls.push({x:t.x,y:t.y,level:lv,hp:lv*3,maxHp:lv*3});
-  const plotN=Math.max(6,Math.min(40,(home&&home.plots?home.plots.length:6)));
-  const farmSpots=[...ringTiles(4),...ringTiles(3),...ringTiles(5),...ringTiles(6)];
-  for(let i=0;i<plotN;i++){const t=farmSpots[Math.floor(i*farmSpots.length/plotN)%farmSpots.length];if(land.plots.some(p=>p.x===t.x&&p.y===t.y)||land.walls.some(w=>w.x===t.x&&w.y===t.y))continue;land.plots.push({x:t.x,y:t.y,stage:1+ri(3),timer:0})}
-  const ovenN=Math.max(1,Math.min(10,(home&&(home.furnaces||[]).length)||1));
-  for(let y=IN2-1;y>=IN2-3&&land.furnaces.length<ovenN;y--)for(let x=IN+1;x<=IN+5&&land.furnaces.length<ovenN;x++){if(ringTile(x,y)||land.walls.some(w=>w.x===x&&w.y===y)||land.plots.some(p=>p.x===x&&p.y===y))continue;land.furnaces.push({x,y,bake:null})}
+function makeLand(bot=false,home=null,foeIdx=null){const land={plots:[],walls:[],furnace:null,furnaces:[],statueHp:100,statueMax:100,statueStage:0,bot,expansions:bot?foeExp(foeIdx==null?(G.foeIdx||0):foeIdx):EXP};
+ if(bot){/* Fixed enemy kingdoms (Jacob Dec 19): set-in-stone soldiers/level/wall
+    rings per kingdom, land sized to fit its rings — no mimicking Jacob.
+    Farms/ovens are fixed decoration/loot scaled to the kingdom. */
+  const idx=foeIdx==null?(G.foeIdx||0):foeIdx,setup=foeSetup(idx),exp=land.expansions,cc=15+exp,lo=8,hi=22+2*exp;
+  for(const t of ringBlueprint(exp).walls)land.walls.push({x:t.x,y:t.y,level:setup.wall,hp:setup.wall*3,maxHp:setup.wall*3});
+  const wallSet=new Set(land.walls.map(w=>w.x+','+w.y)),spots=[];
+  for(let y=lo;y<=hi;y++)for(let x=lo;x<=hi;x++){if(Math.abs(x-cc)<=1&&Math.abs(y-cc)<=1)continue;if(wallSet.has(x+','+y)||ringTileAt(x,y,exp))continue;spots.push({x,y,r:Math.max(Math.abs(x-cc),Math.abs(y-cc))})}
+  spots.sort((a,b)=>a.r-b.r||a.y-b.y||a.x-b.x);
+  const pick=(n,off)=>{const out=[];for(let i=0;i<n;i++){const t=spots[(off+Math.floor(i*spots.length/n))%spots.length];if(!out.some(p=>p.x===t.x&&p.y===t.y))out.push(t)}return out};
+  pick(setup.plots,3).forEach((t,i)=>land.plots.push({x:t.x,y:t.y,stage:3-(i%3),timer:0}));
+  const plotSet=new Set(land.plots.map(p=>p.x+','+p.y));
+  for(const t of pick(setup.ovens*7,11)){if(land.furnaces.length>=setup.ovens)break;if(plotSet.has(t.x+','+t.y))continue;land.furnaces.push({x:t.x,y:t.y,bake:null})}
   land.furnace=land.furnaces[0];return land}
  for(let i=0;i<6;i++)land.plots.push({...freeTile(land),stage:3,timer:0});
  land.furnaces=[{...freeTile(land),bake:null}];land.furnace=land.furnaces[0];
@@ -212,11 +216,12 @@ function makeLand(bot=false,home=null){const land={plots:[],walls:[],furnace:nul
 function spawnBotArmy(){G.enemies=[];const roster=(G.bot&&G.bot.defenders&&G.bot.defenders.length)?G.bot.defenders:null;
  const n=roster?roster.length:G.warriors.length,types=['basic','spear','sword','bow'];
  const levels=G.warriors.map(w=>w.level||1);
- const spots=[];for(const r of[5,6,4,3])for(const t of ringTiles(r)){if(statueTile(t.x,t.y))continue;if((G.land.furnaces||[]).some(f=>f.x===t.x&&f.y===t.y))continue;spots.push(t)}
+ const spots=[];{const wallSet=new Set(G.land.walls.map(w=>w.x+','+w.y)),furnSet=new Set((G.land.furnaces||[]).map(f=>f.x+','+f.y));
+  for(let y=IN;y<=IN2;y++)for(let x=IN;x<=IN2;x++){if(statueTile(x,y)||wallSet.has(x+','+y)||furnSet.has(x+','+y))continue;spots.push({x,y})}}/* defenders spread through the whole kingdom, not stacked at the statue */
  for(let i=0;i<n;i++){if(roster&&!(roster[i].hp>0))continue;const t=spots.length?spots[Math.floor(i*spots.length/Math.max(1,n))%spots.length]:{x:C,y:C-5};
   const w=newWarrior(t.x,t.y,true,roster?roster[i].type:types[i%4],roster?roster[i].level:(levels[i%levels.length]||1));
   if(roster){w.hp=Math.min(w.maxHp,roster[i].hp);w.botIdx=i}
-  w.x+=(i%3-1)*.18;w.y+=(Math.floor(i/3)%3-1)*.18;w.post={x:w.x,y:w.y};G.enemies.push(w)}
+  w.x+=(((i*37)%5)-2)*.09;w.y+=(((i*53)%5)-2)*.09;w.post={x:w.x,y:w.y};G.enemies.push(w)}
  G.botSpawned=!!roster}
 
 /* ---- Persistent bot kingdom: damage stays, rebuilds slowly while Jacob plays ---- */
@@ -225,21 +230,34 @@ const BOT_REBUILD_EVERY=10; /* seconds of home play per rebuild step */
    its own persistent damage/rebuild state; destroying all 5 statues wins.
    G.bot is the enemy currently being fought (old single-bot saves = Albion). */
 const ENEMY_NAMES=['Albion','Chandler','Seascape','Camarosa','Jewel'];
+/* Fixed setups (Jacob Dec 19): century = 99 soldiers (33 Spear + 33 Sword +
+   33 Bow). Land expansion fits the wall rings with the same 2-space margin
+   as Jacob's starting kingdom (rings at radius 2,5,8,...). */
+const ENEMY_SETUPS=[
+ {centuries:1,level:1,rings:2,wall:1,plots:12,ovens:1},/* Albion */
+ {centuries:1,level:2,rings:3,wall:1,plots:18,ovens:2},/* Chandler */
+ {centuries:2,level:2,rings:3,wall:2,plots:24,ovens:3},/* Seascape */
+ {centuries:3,level:3,rings:4,wall:2,plots:36,ovens:4},/* Camarosa */
+ {centuries:5,level:3,rings:6,wall:3,plots:60,ovens:6}];/* Jewel */
+function foeSetup(i){return ENEMY_SETUPS[i==null?(G.foeIdx||0):i]||ENEMY_SETUPS[0]}
+function foeExp(i){return 3*(foeSetup(i).rings-2)}
+function foeSetupText(i){const st=foeSetup(i),armor=['','no armor','iron','diamond'][st.level],wallName=['','wood','stone','gold'][st.wall];
+ return (st.centuries*99)+' level '+st.level+' ('+armor+') soldiers · '+st.rings+' rings of '+wallName+' walls'}
 function ensureFoes(){if(!Array.isArray(G.foes))G.foes=[];while(G.foes.length<5)G.foes.push(null);G.foes.length=5;return G.foes}
 function foeName(i){return ENEMY_NAMES[i==null?(G.foeIdx||0):i]||'Albion'}
 function foeDefeated(b){return !!(b&&(b.defeated||(b.statueStage||0)>=4))}
 function defeatedCount(){return ensureFoes().filter(foeDefeated).length}
 function allFoesDefeated(){return defeatedCount()>=5}
-function enemyStatusText(i){const b=ensureFoes()[i];if(foeDefeated(b))return'Statue destroyed — defeated';if(!b)return'Statue whole — not attacked yet';const alive=(b.defenders||[]).filter(d=>d.hp>0).length;const statue=(b.statueStage||0)>0?'statue cracked '+b.statueStage+'x':b.statueHp<(b.statueMax||100)?'statue damaged':'statue whole';return statue+' · '+b.walls.length+'/'+(b.targetWalls||b.walls).length+' walls · '+alive+'/'+(b.defenders||[]).length+' defenders'+(botDamaged(b)?' · still rebuilding':'')}
+function enemyStatusText(i){const b=ensureFoes()[i],setup=foeSetupText(i);if(foeDefeated(b))return setup+' · Statue destroyed — defeated';if(!b)return setup+' · Statue whole — not attacked yet';const alive=(b.defenders||[]).filter(d=>d.hp>0).length;const statue=(b.statueStage||0)>0?'statue cracked '+b.statueStage+'x':b.statueHp<(b.statueMax||100)?'statue damaged':'statue whole';return setup+' · '+statue+' · '+b.walls.length+'/'+(b.targetWalls||b.walls).length+' walls · '+alive+'/'+(b.defenders||[]).length+' defenders left'+(botDamaged(b)?' · still rebuilding':'')}
 function botDamaged(b){if(!b||foeDefeated(b))return false;/* a defeated enemy never rebuilds */
  return (b.walls||[]).length<(b.targetWalls||[]).length||(b.walls||[]).some(w=>w.hp<(w.maxHp||w.level*3))
   ||(b.statueStage||0)>0||b.statueHp<(b.statueMax||100)
   ||(b.defenders||[]).some(d=>d.hp<d.level)}
-function makeBotState(home){const land=makeLand(true,home),types=['basic','spear','sword','bow'],levels=G.warriors.map(w=>w.level||1);
- return{name:foeName(),defeated:false,expansions:land.expansions,walls:land.walls.map(w=>({...w})),targetWalls:land.walls.map(w=>({...w})),
+function makeBotState(idx){idx=idx==null?(G.foeIdx||0):idx;const setup=foeSetup(idx),land=makeLand(true,null,idx),defenders=[];
+ for(const type of['spear','sword','bow'])for(let i=0;i<33*setup.centuries;i++)defenders.push({type,level:setup.level,hp:setup.level});
+ return{name:ENEMY_NAMES[idx],setupV:2,defeated:false,expansions:land.expansions,walls:land.walls.map(w=>({...w})),targetWalls:land.walls.map(w=>({...w})),
   plots:land.plots.map(p=>({x:p.x,y:p.y,stage:p.stage,timer:0})),furnaces:(land.furnaces||[]).map(f=>({x:f.x,y:f.y})),
-  statueHp:100,statueMax:100,statueStage:0,rebuildT:0,
-  defenders:G.warriors.map((w,i)=>({type:types[i%4],level:levels[i%levels.length]||1,hp:levels[i%levels.length]||1}))}}
+  statueHp:100,statueMax:100,statueStage:0,rebuildT:0,defenders}}
 function botLandFromState(){const b=G.bot;return{plots:b.plots.map(p=>({...p,claim:null})),walls:b.walls.map(w=>({...w})),
  furnace:null,furnaces:b.furnaces.map(f=>({x:f.x,y:f.y,bake:null})),statueHp:b.statueHp,statueMax:b.statueMax,statueStage:b.statueStage||0,bot:true,expansions:b.expansions}}
 function syncBotFromBattle(){if(G.screen!=='battle'||!G.bot||!G.land||!G.land.bot)return;
@@ -272,8 +290,8 @@ function readStore(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));if(s
 function writeStore(s){try{localStorage.setItem(SAVE_KEY,JSON.stringify(s));return true}catch(e){return false}}
 function snapshot(){syncBotFromBattle();ensureFoes();if(G.bot&&!G.foes.includes(G.bot))G.foes[G.foeIdx||0]=G.bot;const land=(G.screen==='battle'||G.screen==='cut')&&G.homeLand?G.homeLand:G.land;
  const ovens=land.furnaces&&land.furnaces.length?land.furnaces:[land.furnace];
- const expSaved=Math.max(land.expansions||0,expansionNeededFor(land.plots,land.furnaces),land.bot?0:EXP);if(!land.bot)land.expansions=expSaved;
- return{expansions:expSaved,berries:G.berries,pies:G.pies,wallInv:G.wallInv||0,ovenInv:G.ovenInv||0,autoBuild:G.autoBuild!==false,autoPlant:G.autoPlant!==false,autoBake:G.autoBake!==false,bake:ovens[0]&&ovens[0].bake?{n:ovens[0].bake.n,t:Math.max(0,ovens[0].bake.t)}:null,
+ const expSaved=Math.max(land.expansions||0,expansionNeededFor(land.plots,land.furnaces),((G.screen==='battle'||G.screen==='cut')&&G.homeLand)?0:land.bot?0:EXP);if(!land.bot)land.expansions=expSaved;
+ return{expansions:expSaved,berries:G.berries,pies:G.pies,wallInv:G.wallInv||0,ovenInv:G.ovenInv||0,autoBuild:G.autoBuild!==false,autoPlant:G.autoPlant!==false,autoBake:G.autoBake!==false,defaultTap:G.defaultTap==='reap'?'reap':'warrior',bake:ovens[0]&&ovens[0].bake?{n:ovens[0].bake.n,t:Math.max(0,ovens[0].bake.t)}:null,
  land:{expansions:expSaved,plots:land.plots.map(p=>({x:p.x,y:p.y,stage:p.stage,timer:p.timer||0})),
  walls:land.walls.map(w=>({x:w.x,y:w.y,level:w.level,hp:w.hp,maxHp:w.maxHp||w.level*3})),
  furnace:ovens[0]?{x:ovens[0].x,y:ovens[0].y}:null,furnaces:ovens.filter(Boolean).map(f=>({x:f.x,y:f.y,bake:f.bake?{n:f.bake.n,t:Math.max(0,f.bake.t)}:null})),statueHp:land.statueHp,statueMax:land.statueMax||100,statueStage:land.statueStage||0},
@@ -301,7 +319,7 @@ function placeLoadedWarriors(saved){
   const key=spot.x+','+spot.y,repeat=used[key]=(used[key]||0)+1,[jx,jy]=jitter[(repeat-1)%jitter.length];
   w.x=spot.x+.5+jx;w.y=spot.y+.5+jy;w.post={x:w.x,y:w.y};w.task=null;w.taskKind=null;w.path=[];w.dest=null;w.actT=0}
  return warriors}
-function applySave(d){d=d||{};G.hideWarriors=false;G.autoBuild=d.autoBuild!==false;G.autoPlant=d.autoPlant!==false;G.autoBake=d.autoBake!==false;setExpansion(Math.max((d.land&&d.land.expansions)||0,d.expansions||0,expansionNeededFor(d.land&&d.land.plots,(d.land&&d.land.furnaces)||(d.land&&d.land.furnace?[d.land.furnace]:[]))));/* repair saves where expansion count was lost: restore border to fit farm/ovens, delete nothing */G.berries=Math.max(0,d.berries|0);G.pies=Math.max(0,d.pies|0);G.wallInv=Math.max(0,d.wallInv|0);G.ovenInv=Math.max(0,d.ovenInv|0);G.bake=d.bake&&d.bake.n?{n:d.bake.n,t:Math.max(.1,+d.bake.t||3)}:null;
+function applySave(d){d=d||{};G.hideWarriors=false;G.autoBuild=d.autoBuild!==false;G.autoPlant=d.autoPlant!==false;G.autoBake=d.autoBake!==false;G.defaultTap=d.defaultTap==='reap'?'reap':'warrior';setExpansion(Math.max((d.land&&d.land.expansions)||0,d.expansions||0,expansionNeededFor(d.land&&d.land.plots,(d.land&&d.land.furnaces)||(d.land&&d.land.furnace?[d.land.furnace]:[]))));/* repair saves where expansion count was lost: restore border to fit farm/ovens, delete nothing */G.berries=Math.max(0,d.berries|0);G.pies=Math.max(0,d.pies|0);G.wallInv=Math.max(0,d.wallInv|0);G.ovenInv=Math.max(0,d.ovenInv|0);G.bake=d.bake&&d.bake.n?{n:d.bake.n,t:Math.max(.1,+d.bake.t||3)}:null;
  const L=d.land||{};
  G.land={plots:(L.plots||[]).map(p=>({x:p.x,y:p.y,stage:p.stage,timer:p.timer||0,claim:null})),
  walls:(L.walls||[]).map(w=>{const lv=w.level||1,mx=w.maxHp||lv*3;return{x:w.x,y:w.y,level:lv,maxHp:mx,hp:Math.min(w.hp==null?mx:w.hp,mx)}}),
@@ -313,8 +331,10 @@ function applySave(d){d=d||{};G.hideWarriors=false;G.autoBuild=d.autoBuild!==fal
  const validBot=b=>(b&&Array.isArray(b.walls)&&Array.isArray(b.defenders))?b:null;
  G.foes=Array.isArray(d.foes)?d.foes.slice(0,5).map(validBot):[validBot(d.bot),null,null,null,null];while(G.foes.length<5)G.foes.push(null);/* old single-bot saves migrate to Albion, the first enemy */
  G.foeIdx=Math.min(4,Math.max(0,d.foeIdx|0));G.bot=G.foes[G.foeIdx]||G.foes.find(Boolean)||null;if(G.bot&&!G.foes[G.foeIdx])G.foeIdx=G.foes.indexOf(G.bot);
- G.foes.forEach((b,i)=>{if(!b)return;b.name=ENEMY_NAMES[i];if((b.statueStage||0)>=4)b.defeated=true;const be=b.expansions==null?EXP:b.expansions;b.walls=b.walls.filter(w=>ringTileAt(w.x,w.y,be));b.targetWalls=(b.targetWalls||[]).filter(w=>ringTileAt(w.x,w.y,be))});/* enemy walls ring-only too, no refund */
- G.won=!!d.won||allFoesDefeated();G.botSpawned=false;
+ G.foes.forEach((b,i)=>{if(!b)return;b.name=ENEMY_NAMES[i];if((b.statueStage||0)>=4)b.defeated=true;
+  if(b.setupV!==2&&!b.defeated){const fresh=makeBotState(i);fresh.statueStage=b.statueStage||0;fresh.statueMax=b.statueMax||100+50*fresh.statueStage;fresh.statueHp=b.statueHp==null?fresh.statueMax:b.statueHp;G.foes[i]=fresh;if(G.bot===b)G.bot=fresh;return}/* old mimic kingdom -> fixed setup, statue damage kept */
+  b.setupV=2;const be=b.expansions==null?foeExp(i):b.expansions;b.expansions=be;b.walls=b.walls.filter(w=>ringTileAt(w.x,w.y,be));b.targetWalls=(b.targetWalls||[]).filter(w=>ringTileAt(w.x,w.y,be))});/* enemy walls ring-only too, no refund */
+ G.bot=G.foes[G.foeIdx]||G.foes.find(Boolean)||null;if(G.bot&&!G.foes[G.foeIdx])G.foeIdx=G.foes.indexOf(G.bot);G.won=!!d.won||allFoesDefeated();G.botSpawned=false;
  G.homeLand=null;G.enemies=[];G.arrows=[];setControl(null);G.over=null;G.mode=null;G.placing=false;
  G.warriors=placeLoadedWarriors(d.warriors);G.nextAttack=Number.isFinite(+d.nextAttack)&&+d.nextAttack>0?+d.nextAttack:300;
  G.enemies=(d.invasionEnemies||[]).map(s=>{const w=newWarrior(0,0,true,TYPES.includes(s.type)?s.type:'basic',Math.min(3,Math.max(1,s.level||1)));w.x=+s.x||C+.5;w.y=+s.y||4.5;w.hp=Math.min(w.maxHp,Math.max(1,s.hp||w.maxHp));w.invader=true;w.placed=true;w.post={x:w.x,y:w.y};return w});
@@ -325,12 +345,12 @@ function gameOverPop(){popup('<h2>Game Over</h2><p>Your statue has fallen — th
  $('gameOverNew').onclick=()=>newGamePop();$('gameOverHome').onclick=()=>{closePop();goHomeMenu()}}
 function startGame(msg){G.started=true;closePop();if(typeof applyView==='function'){view.zoom=innerWidth<600?1.7:1;view.panX=view.panY=0;applyView()}G.screen='home-land';$('home').style.display='none';saveNow();updateUI();if(G.gameOver){gameOverPop();toast('Game over — your statue has fallen')}else if(G.invasion&&G.invasionUpgradePrompt&&invasionUpgradePrompt()){}else if(G.won)toast('You win — all 5 enemy statues destroyed! Keep playing, or start a new game from Home');else toast(G.invasion?'Your kingdom is under attack! Tap a warrior picture at the top to place reinforcements, tap a warrior to take over, tap full bushes to reap, or watch':msg||(G.resumed?'Welcome back to '+G.saveName+' — progress saves automatically':'Reap the full bushes to get strawberries'))}
 function loadEntry(e){saveNow();applySave(e.data);G.saveId=e.id;G.saveName=e.name;G.resumed=true;const s=readStore();s.activeId=e.id;writeStore(s);startGame()}
-function freshKingdom(name){saveNow();G.gameOver=false;G.hideWarriors=false;G.autoBuild=true;G.autoPlant=true;G.autoBake=true;G.bot=null;G.foes=[null,null,null,null,null];G.foeIdx=0;G.won=false;G.botSpawned=false;G.berries=0;G.pies=0;G.wallInv=0;G.ovenInv=0;G.bake=null;G.warriors=[];G.enemies=[];G.invasion=false;G.invasionUpgradePrompt=false;G.placing=false;G.placeNew=null;G.nextAttack=300;setExpansion(0);G.land=makeLand(false);G.homeLand=null;G.resumed=false;const e=newSaveEntry(name,snapshot());G.saveId=e.id;G.saveName=e.name;startGame('New kingdom: '+e.name+' — reap the full bushes')}
+function freshKingdom(name){saveNow();G.gameOver=false;G.hideWarriors=false;G.defaultTap='warrior';G.autoBuild=true;G.autoPlant=true;G.autoBake=true;G.bot=null;G.foes=[null,null,null,null,null];G.foeIdx=0;G.won=false;G.botSpawned=false;G.berries=4;G.pies=0;G.wallInv=0;G.ovenInv=0;G.bake=null;G.warriors=[];G.enemies=[];G.invasion=false;G.invasionUpgradePrompt=false;G.placing=false;G.placeNew=null;G.nextAttack=300;setExpansion(0);G.land=makeLand(false);G.homeLand=null;G.resumed=false;const e=newSaveEntry(name,snapshot());G.saveId=e.id;G.saveName=e.name;startGame('New kingdom: '+e.name+' — you start with 4 strawberries. Tap anywhere to place a Basic warrior, or reap the full bushes')}
 function copyCurrent(name){const e=newSaveEntry(name,snapshot());G.saveId=e.id;G.saveName=e.name;G.resumed=true;startGame('Saved as '+e.name+' — progress saves automatically')}
 function homeStatus(m){const e=$('homeMsg');if(e)e.textContent=m||''}
 function saveCurrentGame(){if(!G.saveId){const e=newSaveEntry('My Kingdom',snapshot());G.saveId=e.id;G.saveName=e.name;G.resumed=true}else saveNow(true);$('play').textContent='Continue';homeStatus('Saved '+G.saveName+' · progress also autosaves');return true}
 function newGamePop(){saveNow();const s=readStore();popup('<h2>New game</h2><p>Your current game stays saved.</p><p><input id="newGameName" placeholder="Name for the new kingdom" maxlength="30" value="Save '+(s.saves.length+1)+'"></p><button id="startNewGame">Start new game</button><button id="close">Back</button>');$('close').onclick=closePop;$('startNewGame').onclick=()=>{const n=$('newGameName').value.trim();freshKingdom(n||undefined)};const i=$('newGameName');i.focus();i.select()}
-function goHomeMenu(){if(G.screen==='home'||G.screen==='cut')return;saveNow();if(G.screen==='battle'){syncBotFromBattle();const survivors=G.warriors.filter(w=>w.hp>0).map(w=>({x:w.x,y:w.y,type:w.type,level:w.level,hp:w.boosted?Math.max(1,Math.ceil(w.hp/10)):w.hp}));G.land=G.homeLand||G.land;G.homeLand=null;G.enemies=[];G.arrows=[];G.placing=false;G.placeType=null;G.over=null;G.warriors=placeLoadedWarriors(survivors)}setControl(null);G.mode=null;G.eyeArm=false;G.placing=false;G.placeNew=null;G.keys={};if(G.joy){G.joy.x=0;G.joy.y=0}G.attackHeld=false;dragTool=null;closePop();G.screen='home';$('home').style.display='flex';$('play').textContent=G.saveId?'Continue':'Play';homeStatus(G.saveId?'Saved '+G.saveName+' · progress autosaves':'');saveNow();updateUI()}
+function goHomeMenu(){if(G.screen==='home'||G.screen==='cut')return;saveNow();if(G.screen==='battle'){syncBotFromBattle();const survivors=G.warriors.filter(w=>w.hp>0).map(w=>({x:w.x,y:w.y,type:w.type,level:w.level,hp:w.boosted?Math.max(1,Math.ceil(w.hp/10)):w.hp}));G.land=G.homeLand||G.land;setExpansion(G.land.expansions||0);G.homeLand=null;G.enemies=[];G.arrows=[];G.placing=false;G.placeType=null;G.over=null;G.warriors=placeLoadedWarriors(survivors)}setControl(null);G.mode=null;G.eyeArm=false;G.placing=false;G.placeNew=null;G.keys={};if(G.joy){G.joy.x=0;G.joy.y=0}G.attackHeld=false;dragTool=null;closePop();G.screen='home';$('home').style.display='flex';$('play').textContent=G.saveId?'Continue':'Play';homeStatus(G.saveId?'Saved '+G.saveName+' · progress autosaves':'');saveNow();updateUI()}
 let editSaveId=null,delSaveId=null;
 function escSave(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function savesPop(){const s=readStore();
@@ -371,7 +391,7 @@ $('ovenBtn').onclick=()=>{if(G.invasion)return toast('Controls locked while unde
 $('homeWarriorBtn').onclick=()=>{if(G.invasion)return toast('Controls locked while under attack');homeWarriorPop()};
 $('expandBtn').onclick=()=>expandBorder();
 $('battleBtn').onclick=()=>{if(G.invasion)return toast('Defend your kingdom first!');if(G.screen==='home-land')statuePop()};
-function expandBorder(){if(G.invasion)return toast('Controls locked while under attack');if(G.screen!=='home-land')return;const cost=expandCost();if(G.pies<cost)return toast('Expanding needs '+cost+' pies — you have '+G.pies);G.pies-=cost;const shift=o=>{if(o){o.x++;o.y++}};G.land.plots.forEach(shift);G.land.walls.forEach(shift);(G.land.furnaces||[]).forEach(shift);G.warriors.forEach(w=>{w.x++;w.y++;if(w.post){w.post.x++;w.post.y++}w.path=[];w.dest=null});ensureFoes().forEach(b=>{if(!b)return;[b.walls,b.targetWalls,b.plots,b.furnaces].forEach(list=>(list||[]).forEach(shift));b.expansions=(b.expansions||0)+1});if(G.bot&&!G.foes.includes(G.bot)){[G.bot.walls,G.bot.targetWalls,G.bot.plots,G.bot.furnaces].forEach(list=>(list||[]).forEach(shift));G.bot.expansions=(G.bot.expansions||0)+1}setExpansion(EXP+1);G.land.expansions=EXP;const clearedRing=clearRingOccupants(),offRing=removeOffRingWalls();groundReady=false;resize();saveNow();toast('Border expanded! Your land is now '+innerSize()+'×'+innerSize()+' · next expansion '+expandCost()+' pies'+(clearedRing?' · '+clearedRing+' plot/furnace moved off the new grey ring (refunded)':'')+(offRing.n?' · removed '+offRing.n+' off-ring wall'+(offRing.n>1?'s':'')+' (back to wall inventory'+(offRing.pies?', +'+offRing.pies+' upgrade pies':'')+')':''));updateUI()}
+function expandBorder(){if(G.invasion)return toast('Controls locked while under attack');if(G.screen!=='home-land')return;const cost=expandCost();if(G.pies<cost)return toast('Expanding needs '+cost+' pies — you have '+G.pies);G.pies-=cost;const shift=o=>{if(o){o.x++;o.y++}};G.land.plots.forEach(shift);G.land.walls.forEach(shift);(G.land.furnaces||[]).forEach(shift);G.warriors.forEach(w=>{w.x++;w.y++;if(w.post){w.post.x++;w.post.y++}w.path=[];w.dest=null});/* fixed enemy kingdoms keep their own size/coords when Jacob expands */setExpansion(EXP+1);G.land.expansions=EXP;const clearedRing=clearRingOccupants(),offRing=removeOffRingWalls();groundReady=false;resize();saveNow();toast('Border expanded! Your land is now '+innerSize()+'×'+innerSize()+' · next expansion '+expandCost()+' pies'+(clearedRing?' · '+clearedRing+' plot/furnace moved off the new grey ring (refunded)':'')+(offRing.n?' · removed '+offRing.n+' off-ring wall'+(offRing.n>1?'s':'')+' (back to wall inventory'+(offRing.pies?', +'+offRing.pies+' upgrade pies':'')+')':''));updateUI()}
 $('armyBtn').onclick=()=>{if(G.invasion&&!G.invasionUpgradePrompt)prePlacedPop()};
 document.querySelectorAll('[data-wartype]').forEach(b=>b.onclick=()=>selectWarType(b.dataset.wartype));
 function toggleHideWarriors(){if(G.screen!=='home-land'||G.invasion)return;G.hideWarriors=!G.hideWarriors;G.mode=null;dragTool=null;toast(G.hideWarriors?'Warriors hidden — tap the eye under the zoom buttons, or Show warriors, to bring them back':'Warriors shown');if($('pop').dataset.page==='warriors'&&$('pop').style.display==='block')homeWarriorPop();updateUI()}
@@ -445,14 +465,23 @@ function pieMenuPop(){popup(menuHead('Menu','Pie','Everything pies pay for · yo
 function openMenuPage(page){if(page==='fruit')return fruitMenuPop();if(page==='pie')return pieMenuPop();
  if(page==='warriors')return homeWarriorPop();if(page==='farming')return farmingMenuPop();if(page==='building')return buildingMenuPop();
  if(page==='attack')return statuePop();if(page==='bake')return bakeMenuPop();if(page==='upgrade')return upgradeMenuPop();if(page==='defend')return defendMenuPop();if(page==='preplaced')return prePlacedPop();if(page==='help')return helpPop()}
+/* Default tap (Jacob Dec 19): with nothing selected, tapping places a Basic
+   level 1 warrior anywhere (1 strawberry, last one kept for planting), or
+   reaps berries — toggle in Warriors + Farming, both buttons synced. */
+function defaultTapBtn(id){const war=G.defaultTap!=='reap';
+ return '<button id="'+id+'" class="'+(war?'sel':'')+'" aria-pressed="'+(war?'true':'false')+'" title="Switch what a plain tap does"><img alt="" src="'+menuIcon(war?'warrior-icon':'berry-icon')+'" style="width:42px;height:42px;object-fit:contain;vertical-align:middle"> Tap: '+(war?'Place Basic warrior':'Reap berries')+'</button>'}
+function toggleDefaultTap(back){G.defaultTap=G.defaultTap==='reap'?'warrior':'reap';G.mode=null;
+ toast(G.defaultTap==='warrior'?'Default tap: place a Basic warrior — tap anywhere, even on a full bush (1 strawberry)':'Default tap: reap berries — tap a full bush to reap, empty tilled land to plant');
+ saveNow();if(back)back();updateUI()}
 function farmingMenuPop(){popup(menuHead('Fruit › Farming','Farming','Basic farms 1 tile · Bow farms 3×3')
  +'<div class="menuTools">'+roleToggleBtn('plant','Planting','berry-icon',G.autoPlant!==false)+'<span>Planting '+(G.autoPlant===false?'off':'on')+'</span></div>'
+ +'<div class="menuTools">'+defaultTapBtn('menuDefaultTapFarm')+'</div>'
  +'<div class="menuTools"><button id="menuBerryMode" class="'+(G.mode==='berry'?'sel':'')+'"><img alt="" src="'+menuIcon('berry-icon')+'" style="width:42px;height:42px;object-fit:contain;vertical-align:middle"> Summon warriors</button></div>'
  +'<div class="menuTools"><button id="menuShovelTill" class="'+(G.mode==='shovel'?'place':'')+'"><img alt="" src="'+menuIcon('shovel')+'" style="width:42px;height:42px;object-fit:contain;vertical-align:middle"> Till land</button>'
  +'<button id="menuShovelRemove" class="'+(G.mode==='shovelRemove'?'remove':'')+'">Remove tilled land</button></div>'
  +'<button id="menuBack">Back</button>');$('pop').dataset.page='farming';
- wireRoleToggles(farmingMenuPop);$('menuBack').onclick=fruitMenuPop;
- $('menuBerryMode').onclick=()=>{G.mode=G.mode==='berry'?null:'berry';toast(G.mode==='berry'?'Tap anywhere to summon — farmland, walls and ovens all work':'Summon mode off — tap farmland to plant or reap, tap an oven to bake');farmingMenuPop();updateUI()};
+ wireRoleToggles(farmingMenuPop);$('menuBack').onclick=fruitMenuPop;$('menuDefaultTapFarm').onclick=()=>toggleDefaultTap(farmingMenuPop);
+ $('menuBerryMode').onclick=()=>{G.mode=G.mode==='berry'?null:'berry';toast(G.mode==='berry'?'Tap anywhere to summon — farmland, walls and ovens all work':G.defaultTap==='reap'?'Summon mode off — tap farmland to plant or reap, tap an oven to bake':'Summon mode off — plain taps place Basic warriors again');farmingMenuPop();updateUI()};
  $('menuShovelTill').onclick=()=>{G.mode=G.mode==='shovel'?null:'shovel';toast(G.mode==='shovel'?'Tap or drag to till new land (free) — tap Till land again to turn the shovel off':'Shovel off');farmingMenuPop();updateUI()};
  $('menuShovelRemove').onclick=()=>{G.mode=G.mode==='shovelRemove'?null:'shovelRemove';toast(G.mode==='shovelRemove'?'Tap or drag over tilled land to remove it — tap Remove tilled land again to turn it off':'Remove tilled land off');farmingMenuPop();updateUI()}}
 function buildingMenuPop(){const ovens=G.land&&G.land.furnaces?G.land.furnaces.length:0;
@@ -499,22 +528,22 @@ function defendMenuPop(){if(G.invasion){if(!G.invasionUpgradePrompt)prePlacedPop
    searchable, tappable questions in the top menu strip. The game stays visible
    underneath (map fits below the strip) and help stays open until Back. */
 const HELP_QA=[
-["How do I get more strawberries?","Reap a full strawberry bush to get +3 strawberries. Planting costs 1 strawberry, and a bush grows one stage about every 5 seconds until it is full. Basic and Bow warriors plant and reap for you, or tap farmland yourself (with Summon warriors turned off). You can also loot strawberries in war."],
+["How do I get more strawberries?","Reap a full strawberry bush to get +3 strawberries. Planting costs 1 strawberry, and a bush grows one stage about every 5 seconds until it is full. Basic and Bow warriors plant and reap for you, or switch Tap to Reap berries in Warriors or Farming and tap farmland yourself. You start a new kingdom with 4 strawberries. You can also loot strawberries in war."],
 ["Why can’t I spend my last strawberry?","Your last strawberry is always saved for planting, so you can never get stuck with no way to grow more. Summoning, baking, and placing warriors in war all stop at 1 strawberry left — only planting can spend it."],
 ["How do I get pies?","Bake strawberries in an oven: 1 strawberry makes 1 pie, up to 20 at a time, taking about 3 seconds. Tap an oven to bake yourself, or let Spear warriors auto-bake when you have more than 20 strawberries. Breaking enemy walls in war also pays pies."],
-["How do I summon a warrior?","Open Fruit › Warriors (or Farming) and tap Summon warriors, then tap anywhere — farmland, walls, ovens, and grey ring spaces all work, inside or outside your own fence. Each warrior costs 1 strawberry and starts at level 1. Only your statue itself cannot hold a warrior. Turn Summon warriors off to plant/reap farmland or bake at an oven by tapping."],
+["How do I summon a warrior?","Just tap anywhere — with nothing selected, a plain tap places a Basic level 1 warrior for 1 strawberry, even on a full bush (only your statue cannot hold one, and your last strawberry stays for planting). The Tap button in Fruit › Warriors or Farming switches plain taps between placing Basic warriors and reaping berries. Or open Fruit › Warriors (or Farming) and tap Summon warriors, then tap anywhere — farmland, walls, ovens, and grey ring spaces all work, inside or outside your own fence. Each warrior costs 1 strawberry and starts at level 1. Only your statue itself cannot hold a warrior. Turn Summon warriors off to plant/reap farmland or bake at an oven by tapping."],
 ["What do the warrior types do?","Basic warriors farm 1 tile (plant + reap). Bow warriors farm the 3×3 around a plot — tilling, planting, and reaping. Spear warriors bake pies at ovens. Sword warriors build and upgrade your ring walls. In a fight, swords hit the next tile, spears reach 2 tiles, and bows shoot up to 5 tiles."],
 ["How do I change a warrior’s type?","Open Fruit › Warriors. The + button turns a Basic warrior into that type, and − turns one back into Basic. Your total number of warriors stays the same, and they keep their level. You need a spare Basic warrior to convert."],
 ["What is Place a century?","In Fruit › Warriors, Place a century places 99 strawberries as 33 Spear, 33 Sword, and 33 Bow warriors (level 1, no pies). You need at least 100 strawberries so your last one stays saved for planting, and any extra strawberries stay unspent. With fewer, it places all but your last strawberry, split evenly between Spear, Sword, and Bow."],
 ["How do I hide or recall my warriors?","Tap the eye button under the + and − zoom buttons to hide or show your warriors, or use Hide warriors in Fruit › Warriors (both buttons do the same thing). Hiding makes them invisible so they do not block your taps — they keep working, and they come back on their own when a battle or invasion starts. Recall is in Fruit › Warriors too. Recall all warriors removes every warrior and refunds 1 strawberry each, plus their upgrade pies back (level 2 = 1 pie, level 3 = 3 pies)."],
-["How do I plant and reap myself?","With Summon warriors turned off, tap farmland. Tapping a full bush reaps it for +3 strawberries. Tapping empty tilled land plants a bush for 1 strawberry. You can even do this while you are being attacked."],
+["How do I plant and reap myself?","Switch the Tap button in Fruit › Warriors or Farming to Reap berries, then tap farmland. Tapping a full bush reaps it for +3 strawberries. Tapping empty tilled land plants a bush for 1 strawberry. You can even do this while you are being attacked."],
 ["How does tilling work?","Open Fruit › Farming and tap Till land — the shovel is free. Tap or drag on grass to make tilled land where bushes can grow. Remove tilled land takes it away again: shoveling a bush gives 1 strawberry back, bare tilled land gives nothing. Tilling an oven swaps it for tilled land and puts the oven in your inventory."],
 ["How do ovens work?","Place ovens in Fruit › Building for 20 pies each (free if you have one in inventory). Tap an oven to bake up to 20 strawberries into pies in about 3 seconds; each oven bakes on its own. Remove oven puts an oven back in inventory, but a baking oven cannot be removed. Placing an oven on tilled land replaces the plot and refunds the bush."],
 ["What are the job toggles?","They turn each auto job on or off: Planting in Fruit › Farming, Auto-baking in Pie › Bake pies, and Auto-build walls in Fruit › Building or Pie › Defend. Bright yellow means on; greyed out with a red slash means off. Manual planting, reaping, and baking still work while a job is off, and sword warriors keep upgrading walls even when auto-build is paused."],
 ["What are the grey spaces and ring walls?","The grey spaces are where your ring walls belong — rings around the statue with gaps at the corners. Sword warriors build and replace those walls automatically for 1 pie each (walls in your inventory are used free first). You cannot till or place ovens on grey spaces, but the corners are normal grass. Walls only ever go on the grey rings."],
 ["How do I upgrade warriors and walls?","Warrior level 2 costs 1 pie and level 3 costs 2 more pies; level is also their health (1, 2, or 3 hits). Walls upgrade wood to stone for 2 pies, then stone to gold for 3 pies. Use Pie › Upgrade warriors, or tap-a-warrior-or-wall mode there. Sword warriors also upgrade walls on their own while you have more than 10 pies."],
 ["How do I make my land bigger?","Open Fruit › Building and tap Expand land. Your border grows by 1 tile on every side (15×15, then 17×17, and so on). It costs 100 pies the first time, then 200, then 300 — 100 more each time."],
-["How do I attack an enemy?","Tap the sword button at the top (or open Pie › Attack) and choose one of the 5 enemies: Albion, Chandler, Seascape, Camarosa, or Jewel. Your home soldiers are cashed back in as strawberries and pies first, then you place warriors outside that enemy’s fence. Each enemy copies your army size, wall strength, farms, and ovens, so a bigger kingdom means tougher enemies. Damage you do to each enemy stays with that enemy, and they slowly rebuild while you play at home. Destroy all 5 statues to win. Tap Retreat to end an attack early and come home."],
+["How do I attack an enemy?","Tap the sword button at the top (or open Pie › Attack) and choose one of the 5 enemies: Albion, Chandler, Seascape, Camarosa, or Jewel. Your home soldiers are cashed back in as strawberries and pies first, then you place warriors outside that enemy’s fence. Each enemy kingdom is fixed: Albion has 99 level 1 soldiers behind 2 rings of wood walls, Chandler 99 level 2 behind 3 wood rings, Seascape 198 level 2 behind 3 stone rings, Camarosa 297 level 3 behind 4 stone rings, and Jewel 495 level 3 behind 6 gold rings. Bigger armies also simplify their animations so big battles stay smooth. Damage you do to each enemy stays with that enemy, and they slowly rebuild while you play at home. Destroy all 5 statues to win. Tap Retreat to end an attack early and come home."],
 ["How do I retreat from a battle?","While attacking an enemy, tap the Retreat button at the bottom left. The attack ends and you return home with your surviving warriors. You keep any loot you grabbed, and the damage you did to that enemy stays while they slowly rebuild. There is no retreat while your own kingdom is being attacked — defend it, or tap Home and the attack will still be waiting when you come back."],
 ["How much does a warrior cost in war?","Tap a warrior picture at the top, then tap the ground — one warrior per tap, 1 strawberry each. They automatically come in at the highest level your pies allow: 3 or more pies = level 3 (costs 3 pies), 1–2 pies = level 2 (costs 1 pie), no pies = level 1. Attacking places them outside the enemy fence; defending places reinforcements inside yours — anywhere inside, even on farmland, walls, or ovens, so a full kingdom never blocks you. Only your statue itself cannot hold a warrior."],
 ["What happens when I am attacked?","About every 5 minutes at home, invaders spawn outside your fence — as many as you have warriors, at your levels. You may be asked if you want to upgrade all your warriors first. Place reinforcements with the warrior pictures, reap bushes by tapping them, or take over a defender with the eye button. Damage to your warriors, walls, and statue is saved — nothing heals when the attack ends."],
@@ -551,8 +580,8 @@ function homeWarriorPop(){const count=t=>G.warriors.filter(w=>w.type===t).length
  +'<div class="saveRow warRow"><div class="saveInfo"><b>Spear</b><br><small>Bakes at ovens above 20 strawberries</small></div>'+conv('spear')+'</div>'
  +'<div class="saveRow warRow"><div class="saveInfo"><b>Sword</b><br><small>Builds ring walls · wall inventory '+(G.wallInv||0)+' · wall upgrades continue when paused</small></div>'+conv('sword')+'</div>'
  +'<div class="saveRow warRow"><div class="saveInfo"><b>Bow</b><br><small>Farms 3×3: tills, plants + reaps</small></div>'+conv('bow')+'</div>'
- +'<br><button id="menuSummon" class="'+(G.mode==='berry'?'sel':'')+'">Summon warriors</button><button id="placeCentury" title="Place a century: 99 strawberries as 33 Spear, 33 Sword and 33 Bow (level 1, no pies). With fewer strawberries, places all but your last one, split evenly. Your last strawberry stays for planting and extra strawberries stay unspent" '+(centurySplit()?'':'disabled')+'>Place a century</button><br><button id="hideWarriors"'+(G.hideWarriors?' class="sel"':'')+'>'+(G.hideWarriors?'Show warriors':'Hide warriors')+'</button><button id="recallWarriors" '+(G.warriors.length?'':'disabled')+'>Recall all warriors</button><button id="menuBack">Back</button>');$('pop').dataset.page='warriors';
- $('menuBack').onclick=fruitMenuPop;$('menuSummon').onclick=()=>{G.mode=G.mode==='berry'?null:'berry';toast(G.mode==='berry'?'Tap anywhere to summon — farmland, walls and ovens all work':'Summon mode off — tap farmland to plant or reap, tap an oven to bake');homeWarriorPop();updateUI()};
+ +'<br>'+defaultTapBtn('menuDefaultTapWar')+'<button id="menuSummon" class="'+(G.mode==='berry'?'sel':'')+'">Summon warriors</button><button id="placeCentury" title="Place a century: 99 strawberries as 33 Spear, 33 Sword and 33 Bow (level 1, no pies). With fewer strawberries, places all but your last one, split evenly. Your last strawberry stays for planting and extra strawberries stay unspent" '+(centurySplit()?'':'disabled')+'>Place a century</button><br><button id="hideWarriors"'+(G.hideWarriors?' class="sel"':'')+'>'+(G.hideWarriors?'Show warriors':'Hide warriors')+'</button><button id="recallWarriors" '+(G.warriors.length?'':'disabled')+'>Recall all warriors</button><button id="menuBack">Back</button>');$('pop').dataset.page='warriors';
+ $('menuBack').onclick=fruitMenuPop;$('menuDefaultTapWar').onclick=()=>toggleDefaultTap(homeWarriorPop);$('menuSummon').onclick=()=>{G.mode=G.mode==='berry'?null:'berry';toast(G.mode==='berry'?'Tap anywhere to summon — farmland, walls and ovens all work':G.defaultTap==='reap'?'Summon mode off — tap farmland to plant or reap, tap an oven to bake':'Summon mode off — plain taps place Basic warriors again');homeWarriorPop();updateUI()};
  $('recallWarriors').onclick=()=>recallWarriorsPop();
  $('placeCentury').onclick=()=>placeCentury();
  $('hideWarriors').onclick=()=>toggleHideWarriors();
@@ -659,11 +688,11 @@ function statuePop(showHelp){ensureFoes();const cashN=G.warriors.filter(w=>w.pla
  $('menuBack').onclick=attackFromSword?closePop:pieMenuPop;$('attackHelpBtn').onclick=()=>statuePop(!showHelp);document.querySelectorAll('#pop [data-foe]').forEach(b=>b.onclick=()=>startBattle(+b.dataset.foe))}
 function startBattle(idx){ensureFoes();idx=idx==null?(G.foeIdx||0):idx;if(foeDefeated(G.foes[idx]))return toast(ENEMY_NAMES[idx]+' is already defeated — their statue is destroyed');G.foeIdx=idx;G.bot=G.foes[idx];G.hideWarriors=false;if(G.invasion)return toast('Defend your kingdom first!');if(!G.warriors.length)return toast('Summon some warriors first');
  closePop();G.homeLand=G.land;G.screen='cut';G.mode=null;$('cut').style.display='flex';updateUI();
- setTimeout(()=>{$('cut').style.display='none';G.screen='battle';view.zoom=1;view.panX=view.panY=0;applyView();if(!G.bot||!botDamaged(G.bot)){G.bot=makeBotState(G.homeLand);G.foes[G.foeIdx]=G.bot}G.land=botLandFromState();G.arrows=[];setControl(null);G.over=null;
+ setTimeout(()=>{$('cut').style.display='none';G.screen='battle';view.zoom=1;view.panX=view.panY=0;applyView();if(!G.bot||!botDamaged(G.bot)){G.bot=makeBotState(G.foeIdx);G.foes[G.foeIdx]=G.bot}setExpansion(G.bot.expansions||0);G.land=botLandFromState();G.arrows=[];setControl(null);G.over=null;
   G.warriors.forEach(w=>{w.placed=false;w.hp=w.maxHp;w.path=[];w.task=null;w.taskKind=null;w.actT=0;w.dest=null});G.homeLand.plots.forEach(p=>p.claim=null);G.homeLand.walls.forEach(p=>p.claim=null);(G.homeLand.furnaces||[]).forEach(p=>p.claim=null);
   spawnBotArmy();const cashed=cashInWarriors();G.battlePlacedOnce=false;
   G.placing=false;G.placeType=null;G.placeNew=null;G.reinforcePrompted=false;saveNow();updateUI();toast('Cashed in '+cashed.n+' soldiers: +'+cashed.berries+' strawberries, +'+cashed.pies+' pies'+(botDamaged(G.bot)?' · '+foeName()+' is still weakened':'')+' · tap a warrior picture at the top to build your attack')},1800)}
-function returnHomeFromBattle(){closePop();G.screen='home-land';G.land=G.homeLand||makeLand(false);G.homeLand=null;G.enemies=[];G.placing=false;G.placeNew=null;G.over=null;
+function returnHomeFromBattle(){closePop();G.screen='home-land';G.land=G.homeLand||makeLand(false);setExpansion(G.land.expansions||0);G.homeLand=null;G.enemies=[];G.placing=false;G.placeNew=null;G.over=null;
   G.warriors=G.warriors.filter(w=>w.hp>0);G.warriors.forEach(w=>{const t=freeTile(G.land);w.x=t.x+.5;w.y=t.y+.5;w.hp=w.maxHp;w.placed=true;w.task=null;w.taskKind=null;w.actT=0;w.dest=null;w.path=[];w.pauseT=.5});G.land.plots.forEach(p=>p.claim=null);G.land.walls.forEach(p=>p.claim=null);(G.land.furnaces||[]).forEach(p=>p.claim=null);saveNow();updateUI();toast(G.won?'Home again — you destroyed all 5 statues!':'Home again')}
 function winPop(){popup('<h2>You win!</h2><p>You destroyed all 5 enemy statues — Albion, Chandler, Seascape, Camarosa, and Jewel. The Strawberry Kingdom is yours!</p><button id="winKeep">Keep playing</button><button id="winNew">New game</button><button id="winHome">Home menu</button>');
  $('winKeep').onclick=returnHomeFromBattle;$('winNew').onclick=()=>{returnHomeFromBattle();newGamePop()};$('winHome').onclick=()=>{returnHomeFromBattle();goHomeMenu()}}
@@ -680,7 +709,7 @@ function retreatBattle(){if(G.screen!=='battle'||G.over)return;
     home like Home-from-battle — surviving placed warriors come home, loot is
     kept, and Bot damage persists/rebuilds as usual. */
  syncBotFromBattle();const survivors=G.warriors.filter(w=>w.hp>0).map(w=>({x:w.x,y:w.y,type:w.type,level:w.level,hp:w.boosted?Math.max(1,Math.ceil(w.hp/10)):w.hp}));
- setControl(null);G.land=G.homeLand||makeLand(false);G.homeLand=null;G.enemies=[];G.arrows=[];G.placing=false;G.placeNew=null;G.placeType=null;G.eyeArm=false;G.mode=null;G.over=null;G.screen='home-land';
+ setControl(null);G.land=G.homeLand||makeLand(false);setExpansion(G.land.expansions||0);G.homeLand=null;G.enemies=[];G.arrows=[];G.placing=false;G.placeNew=null;G.placeType=null;G.eyeArm=false;G.mode=null;G.over=null;G.screen='home-land';
  G.warriors=placeLoadedWarriors(survivors);G.land.plots.forEach(p=>p.claim=null);G.land.walls.forEach(p=>p.claim=null);(G.land.furnaces||[]).forEach(p=>p.claim=null);
  closePop();if(typeof applyView==='function'){view.zoom=innerWidth<600?1.7:1;view.panX=view.panY=0;applyView()}
  saveNow();updateUI();toast('Retreated home with '+survivors.length+' warrior'+(survivors.length===1?'':'s')+' — loot kept, '+foeName()+' damage stays')}
@@ -750,7 +779,7 @@ function handleTap(e){if(G.screen==='home'||G.screen==='cut')return;if(G.invasio
   if(mine)return warriorPop(mine);return toast('Tap a warrior to take over, tap full bushes to reap, tap a warrior picture at the top for reinforcements, or the warrior button for pre-placed warriors')}
  const w=G.hideWarriors?null:warriorNear(x,y,G.warriors),wall=wallAt(x,y),plot=plotAt(x,y),furn=furnaceAt(x,y),statue=statueTile(x,y);
  if(furn&&G.mode==='ovenRemove'){if(furn.bake)return toast('That oven is baking — wait for it to finish');G.warriors.forEach(v=>{if(v.task===furn){v.task=null;v.taskKind=null;v.actT=0;v.path=[]}});G.land.furnaces=G.land.furnaces.filter(v=>v!==furn);G.land.furnace=G.land.furnaces[0]||null;G.ovenInv=(G.ovenInv||0)+1;toast('Oven put in inventory ('+G.ovenInv+')');updateUI();return}
- if(furn&&G.mode!=='shovel'&&G.mode!=='berry'&&(typeof dragTool==='undefined'||!dragTool))return furnacePop(furn);
+ if(furn&&G.mode!=='shovel'&&G.mode!=='berry'&&!(G.mode===null&&G.defaultTap!=='reap')&&(typeof dragTool==='undefined'||!dragTool))return furnacePop(furn);
  if(G.mode==='berry'){
   /* Jacob Dec 18: summon anywhere — farmland, walls, ovens, grey ring spaces, inside OR outside own fence; only the statue footprint blocks. Plant/reap and baking taps work with summon mode off. */
   if(statue)return toast('That is your statue — summon warriors around it');if(G.berries<1)return toast('You need 1 strawberry — reap a bush');if(G.berries===1)return toast('Keep your last strawberry for planting');
@@ -783,6 +812,11 @@ function handleTap(e){if(G.screen==='home'||G.screen==='cut')return;if(G.invasio
   if(wall){if(!ringTile(x,y))return toast('Walls only belong on the grey ring spaces');if(wall.level>=3)return toast('Gold walls cannot upgrade');const cost=wall.level===1?2:3;
    if(G.pies<cost)return toast('Needs '+cost+' pie'+(cost>1?'s':''));G.pies-=cost;wall.level++;wall.maxHp=wall.level*3;wall.hp=wall.maxHp;G.warriors.forEach(v=>{if(v.task===wall){v.task=null;v.taskKind=null;v.actT=0;v.path=[]}});wall.claim=null;toast(wall.level===2?'Stone wall':'Gold wall');updateUI();return}
   return toast('Tap a wall or warrior to upgrade — sword warriors build ring walls automatically')}
+ if(G.mode===null&&G.defaultTap!=='reap'){/* default tap: Basic level 1, no armor, no tool, anywhere incl. full bush */
+  if(statue)return toast('That is your statue — place warriors around it');
+  if(G.berries<1)return toast('You need 1 strawberry — switch Tap to Reap berries in Warriors or Farming, then reap a bush');
+  if(G.berries===1)return toast('Keep your last strawberry for planting');
+  G.berries--;G.warriors.push(newWarrior(x,y,false,'basic',1));toast('Basic warrior placed (-1 strawberry)');updateUI();saveNow();return}
  if(plot){if(plot.stage===3){plot.stage=4;plot.timer=0;G.berries+=3;toast('+3 strawberries')}else if(plot.stage===4||plot.stage===0){if(G.berries<1)toast('Planting needs 1 strawberry — reap a full bush or shovel a bush');else{G.berries--;plot.stage=1;plot.timer=0;plot.claim=null;toast('Planted (-1 strawberry)')}}else toast('Still growing');updateUI();return}
  if(w)return toast(w.type[0].toUpperCase()+w.type.slice(1)+' warrior · Level '+w.level+' — use the warrior button to change types');if(statue)return toast('Tap the sword button at the top to attack');
  if(furn)toast('Tap the strawberry button, then the furnace, to bake')}
@@ -1027,6 +1061,9 @@ function statuePath(sx,sy){return warPath(sx,sy,C,C,null,false)}
 function nearestFoe(w,foes){let best=null,bd=1e18;
  for(const f of foes){if(f.dead||f.hp<=0)continue;const dx=f.x-w.x,dy=f.y-w.y,d=dx*dx+dy*dy;if(d<bd){bd=d;best=f}}
  return best}
+function nearestFoeCached(w,foes){/* large armies: re-scan for nearest foe at most ~2x/sec per warrior, staggered by id */
+ if(detailTier()&&w._tgt&&!w._tgt.dead&&w._tgt.hp>0&&(G.frame-(w._tgtFrame||0))<30)return w._tgt;
+ w._tgt=nearestFoe(w,foes);w._tgtFrame=G.frame-(w.id%30);return w._tgt}
 /* Stand tiles: in weapon range of the target with a clear shot/hit, best first.
    Occupied/reserved tiles sort last so warriors spread around the target. */
 function standTiles(w,target,ownWalls){const occ=warOccupancy(),range=RANGE[w.type],r=Math.ceil(range),out=[];
@@ -1049,13 +1086,13 @@ function followWarPath(w,dt){while(w.path.length&&Math.hypot(w.path[0].x-w.x,w.p
   if(Math.hypot(n.x-w.x,n.y-w.y)<.75)return true}
  if(moveToward(w,n.x,n.y,dt))w.path.shift();return true}
 function attackerAI(w,foes,dt){/* enemies first, then statue */
- const foe=nearestFoe(w,foes),statue={x:C+.5,y:C+.5,isStatue:true},target=foe||statue;
+ const foe=nearestFoeCached(w,foes),statue={x:C+.5,y:C+.5,isStatue:true},target=foe||statue;
  if(foe&&Math.hypot(foe.x-w.x,foe.y-w.y)<=RANGE[w.type]&&!segmentWall(w.x,w.y,foe.x,foe.y))return attack(w,foe);
  if(!foe&&Math.hypot(statue.x-w.x,statue.y-w.y)<=RANGE[w.type]&&!segmentWall(w.x,w.y,statue.x,statue.y))return attack(w,statue);
  w.repath-=dt;
  const goalKey=Math.floor(target.x)+Math.floor(target.y)*256;
  if(!w.path.length||!w.warGoal||w.pathWallN!==G.land.walls.length||w.repath<=-4||(w.goalKey!==goalKey&&w.repath<=0)){
-  w.repath=.5+(w.id%7)*.08;w.pathWallN=G.land.walls.length;w.goalKey=goalKey;
+  w.repath=(.5+(w.id%7)*.08)*(detailTier()===2?3:detailTier()===1?1.5:1);w.pathWallN=G.land.walls.length;w.goalKey=goalKey;
   let path=null,stand=null;
   const cands=standTiles(w,target,false);
   for(const c of cands.slice(0,3)){path=warPath(Math.floor(w.x),Math.floor(w.y),c.x,c.y,w,true);if(path){stand=c;break}}
@@ -1085,17 +1122,28 @@ function attackerAI(w,foes,dt){/* enemies first, then statue */
    if(d>stand)moveToward(w,n.x-(n.x-w.x)/d*stand,n.y-(n.y-w.y)/d*stand,dt);return}
   followWarPath(w,dt)}
  else if(w.warGoal&&Math.hypot(w.warGoal.x-w.x,w.warGoal.y-w.y)>.12)moveToward(w,w.warGoal.x,w.warGoal.y,dt)}
+/* Tiered detail by army size (Jacob Dec 19): <120 warriors full detail;
+   120-249 medium (slower animation, combat/pathfinding on alternate frames
+   with scaled dt); 250+ large (single-frame sprites, no shadows/arrow
+   effects, combat/pathfinding every 4th frame with scaled dt). Outcomes,
+   HP and loot are unchanged — only how often each warrior thinks and how
+   fancy it looks. The warrior you control always updates every frame. */
+function detailTier(){if(G._dtFrame===G.frame)return G._dt;G._dtFrame=G.frame;
+ const mine=G.screen==='battle'?G.warriors.filter(w=>w.placed&&!w.dead).length:G.warriors.filter(w=>!w.dead).length;
+ const total=mine+G.enemies.filter(w=>!w.dead).length;G._dt=total>=250?2:total>=120?1:0;return G._dt}
+function aiStep(w,foes,dt){const t=detailTier();if(!t||w===G.control)return aiWarrior(w,foes,dt);
+ const n=t===1?2:4;if((w.id+G.frame)%n)return;aiWarrior(w,foes,dt*n)}
 function aiWarrior(w,foes,dt){w.moving=false;w.cool-=dt;
  const invader=!!w.invader,defender=!!(G.invasion&&!w.enemy);
  if(invader||(!w.enemy&&!defender))return attackerAI(w,foes,dt);
  /* defenders (bot + invasion): race to nearest enemy soldier first, over own walls */
- const target=nearestFoe(w,foes);
+ const target=nearestFoeCached(w,foes);
  if(!target){if(w.post&&Math.hypot(w.post.x-w.x,w.post.y-w.y)>.3)moveToward(w,w.post.x,w.post.y,dt);return}
  const bd=Math.hypot(target.x-w.x,target.y-w.y);
  if(bd<=RANGE[w.type]&&!segmentWall(w.x,w.y,target.x,target.y))return attack(w,target);
  w.repath-=dt;const goalKey=Math.floor(target.x)+Math.floor(target.y)*256;
  if(!w.path.length||!w.warGoal||w.repath<=-4||(w.goalKey!==goalKey&&w.repath<=0)){
-  w.repath=.5+(w.id%7)*.08;w.goalKey=goalKey;
+  w.repath=(.5+(w.id%7)*.08)*(detailTier()===2?3:detailTier()===1?1.5:1);w.goalKey=goalKey;
   let path=null,stand=null;
   const cands=standTiles(w,target,true);
   for(const c of cands.slice(0,3)){path=bfs(Math.floor(w.x),Math.floor(w.y),c.x,c.y,'defend',w);if(path){stand=c;break}}
@@ -1123,8 +1171,8 @@ function tick(now){const rawDt=(now-last)/1000,dt=Math.min(.05,rawDt);last=now;G
  {const hl=(G.screen==='battle'||G.screen==='cut')&&G.homeLand?G.homeLand:G.land;for(const ov of(hl.furnaces||[]))if(ov.bake){ov.bake.t-=dt;if(ov.bake.t<=0){G.pies+=ov.bake.n;toast('+'+ov.bake.n+' pies');ov.bake=null;if(G.bake&&G.bake.t<=0)G.bake=null;updateUI()}}}
  if(G.screen==='home-land'&&!G.invasionUpgradePrompt){tickBotRebuild(dt);/* paused while upgrade prompt is open */for(const p of G.land.plots)if(p.stage===1||p.stage===2){p.timer+=dt;if(p.timer>5){p.timer=0;p.stage++}}
   if(G.invasion){
-   for(const w of G.warriors){if(!G.invasion)break;if(!w.dead){if(w===G.control)controlMove(w,dt);else aiWarrior(w,G.enemies,dt)}}
-   for(const w of G.enemies){if(!G.invasion)break;if(!w.dead)aiWarrior(w,G.warriors,dt)}
+   for(const w of G.warriors){if(!G.invasion)break;if(!w.dead){if(w===G.control)controlMove(w,dt);else aiStep(w,G.enemies,dt)}}
+   for(const w of G.enemies){if(!G.invasion)break;if(!w.dead)aiStep(w,G.warriors,dt)}
    if(G.invasion)lootFarmland(G.enemies,false);
    for(const a of G.arrows){if(!G.invasion)break;if(a.target.dead){a.done=true;continue}if(arrowStep(a,dt)){if(a.target.isStatue)hitStatue(a.enemy);else if(a.target.isWall)hitWallAt(Math.floor(a.target.x),Math.floor(a.target.y),a.enemy);else hitWarrior(a.target,1);a.done=true}}
    if(G.invasion){G.arrows=G.arrows.filter(a=>!a.done);G.enemies=G.enemies.filter(w=>!w.dead);G.warriors=G.warriors.filter(w=>!w.dead);
@@ -1136,9 +1184,9 @@ function tick(now){const rawDt=(now-last)/1000,dt=Math.min(.05,rawDt);last=now;G
    if(G.started){G.nextAttack-=dt;if(G.nextAttack<=0){if(G.warriors.length)startInvasion();else G.nextAttack=30}}
   }}
  if(G.screen==='battle'&&!G.over){if(G.control){view.panX=(C+.5-G.control.x)*view.s;view.panY=(C+.5-G.control.y)*view.s-60;applyView()}
-  for(const w of G.warriors)if(w.placed&&!w.dead){if(w===G.control)controlMove(w,dt);else aiWarrior(w,G.enemies,dt)}
+  for(const w of G.warriors)if(w.placed&&!w.dead){if(w===G.control)controlMove(w,dt);else aiStep(w,G.enemies,dt)}
   lootFarmland(G.warriors,true);
-  for(const w of G.enemies)if(!w.dead)aiWarrior(w,G.warriors.filter(v=>v.placed),dt);
+  {const placed=G.warriors.filter(v=>v.placed);for(const w of G.enemies)if(!w.dead)aiStep(w,placed,dt)}
   for(const a of G.arrows){if(a.target.dead){a.done=true;continue}if(arrowStep(a,dt)){if(a.target.isStatue)hitStatue(a.enemy);else if(a.target.isWall)hitWallAt(Math.floor(a.target.x),Math.floor(a.target.y),a.enemy);else hitWarrior(a.target,1);a.done=true}}
   G.arrows=G.arrows.filter(a=>!a.done);G.enemies=G.enemies.filter(w=>!w.dead);
   const before=G.warriors.length;G.warriors=G.warriors.filter(w=>!w.dead);transferControlIfDead();if(G.warriors.length!==before)updateUI();
@@ -1149,12 +1197,12 @@ function makeGround(){ground=document.createElement('canvas');ground.width=groun
   const h=(x*73+y*149)%17;if(h===3&&IMG.tuft.complete)g.drawImage(IMG.tuft,x*32+4,y*32+14,24,13);
   if(h===9&&IMG.flower.complete)g.drawImage(IMG.flower,x*32+9,y*32+8,14,22)}
  for(let i=IN-1;i<=IN2+1;i++)for(const[x,y]of[[i,IN-1],[i,IN2+1],[IN-1,i],[IN2+1,i]])if(IMG.fence.complete)g.drawImage(IMG.fence,x*32,y*32,32,32)}
-function drawWarrior(w,now){const s=view.s,act=w.actT>0?'act':w.atk>0?(w.type==='spear'?'jab':w.type==='sword'?'slash':w.type==='bow'?'draw':'act'):w.moving?'walk':'idle';
+function drawWarrior(w,now){const s=view.s,tier=detailTier(),act=tier===2?'idle':w.actT>0?'act':w.atk>0?(w.type==='spear'?'jab':w.type==='sword'?'slash':w.type==='bow'?'draw':'act'):w.moving?'walk':'idle';
  if(w.atk>0)w.atk-=.016;const im=SHEET[(w.type==='basic'?'normal':w.type)+'-'+w.level+'-'+act]||SHEET[(w.type==='basic'?'normal':w.type)+'-'+w.level+'-act'];
  const px=view.ox+w.x*s,py=view.oy+w.y*s;
- ctx.fillStyle=w.enemy?'rgba(180,40,40,.35)':'rgba(40,90,200,.30)';ctx.beginPath();ctx.ellipse(px,py,s*.34,s*.13,0,0,7);ctx.fill();
+ if(tier<2){ctx.fillStyle=w.enemy?'rgba(180,40,40,.35)':'rgba(40,90,200,.30)';ctx.beginPath();ctx.ellipse(px,py,s*.34,s*.13,0,0,7);ctx.fill()}
  if(G.control===w){ctx.strokeStyle='#ffd54d';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(px,py,s*.42,s*.18,0,0,7);ctx.stroke()}
- if(im&&im.complete&&im.naturalWidth){const frame=Math.floor(now/140+w.anim*10)%6;
+ if(im&&im.complete&&im.naturalWidth){const frame=tier===2?0:Math.floor(now/(tier===1?280:140)+w.anim*10)%6;
   ctx.save();ctx.translate(px,py);ctx.scale(w.face,1);ctx.drawImage(im,frame*115,0,115,165,-s*.85,-s*2.05,s*1.7,s*2.44);ctx.restore()}
  if(w.hp<w.maxHp){ctx.fillStyle='#0008';ctx.fillRect(px-s*.3,py-s*2.15,s*.6,5);ctx.fillStyle=w.enemy?'#e53935':'#43a047';ctx.fillRect(px-s*.3,py-s*2.15,s*.6*w.hp/w.maxHp,5)}}
 function wallSprite(w){if(w.level>=3)return'gold-wall';const mx=w.maxHp||w.level*3,stage=w.hp>=mx?0:w.hp>mx/2?1:2;return w.level===2?(stage?'stone-break'+stage:'stone-wall'):(stage?'wall-break'+stage:'wall')}
@@ -1192,7 +1240,7 @@ function draw(){const s=view.s;ctx.fillStyle='#4e9054';ctx.fillRect(0,0,innerWid
   if(w.x>vx0-2&&w.x<vx1+2&&w.y>vy0-1&&w.y<vy1+3)vis.push(w)}
  vis.sort((a,b)=>a.y-b.y);
  for(const w of vis)drawWarrior(w,now);
- for(const a of G.arrows){if(a.x<vx0-1||a.x>vx1+1||a.y<vy0-1||a.y>vy1+1)continue;
+ for(const a of G.arrows){if(detailTier()===2)break;if(detailTier()===1&&(a.x*7+a.y*13)%2<1)continue;if(a.x<vx0-1||a.x>vx1+1||a.y<vy0-1||a.y>vy1+1)continue;
   if(!(IMG.arrow.complete&&IMG.arrow.naturalWidth))continue;ctx.save();ctx.translate(view.ox+a.x*s,view.oy+a.y*s);ctx.rotate((a.ang||0)+0.68);ctx.drawImage(IMG.arrow,-.35*s,-.28*s,.7*s,.57*s);ctx.restore()}}
 updateUI();requestAnimationFrame(tick);
 </script><script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}</script></body></html>
