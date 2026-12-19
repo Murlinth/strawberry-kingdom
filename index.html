@@ -94,9 +94,14 @@ body.menuOpen #zoom{display:none!important}
 #retreatBtn img{width:64px;height:48px;object-fit:contain}
 @media(max-width:600px){#retreatBtn img{width:56px;height:42px}}
 @media(max-width:600px){body.control #retreatBtn{bottom:200px}}
-/* Five enemies (Jacob Dec 18): statue status stays visible in Attack rows */
+/* Five enemies (Jacob Dec 18); Attack explanation behind ? (Jacob Dec 19):
+   sword/Pie Attack menu is just the enemy list, ? toggles the explanation */
 .foeRow .saveInfo small{display:block;font-size:14px;line-height:1.25}
 .foeRow .saveInfo br{display:none}
+#attackHelpBtn{font-weight:bold}
+#attackHelpBtn.open{background:#ffd54d}
+#pop #attackHelp p{display:block;margin:0 0 6px}
+#pop #attackHelp p:last-child{margin-bottom:0}
 body.war #ui{max-width:calc(100vw - 104px)}/* leave room for the eye button so ? stays tappable in war */
 @media(max-width:600px){body.war .tool{padding:3px 8px 3px 4px;gap:4px}body.war .tool img{width:30px;height:30px}body.war #helpBtn{padding:3px 11px}body.war #hint{left:auto;right:8px;transform:none;max-width:calc(100vw - 150px)}}
 </style></head><body>
@@ -607,10 +612,14 @@ function furnacePop(oven,back){oven=oven||G.land.furnace;back=back||menuReturnFn
  let n=Math.min(Math.max(0,G.berries-1),20);const draw=()=>{popup(`<h2>Furnace</h2><p>Strawberries in: <b>${n}</b> (you have ${G.berries} · 1 kept for planting)</p><button id="minus">−</button><button id="plus">+</button><br><button id="bake">Bake ${n} pies</button><button id="menuBack">Back</button>`);$('menuBack').onclick=back||closePop;
  $('minus').onclick=()=>{n=Math.max(0,n-1);draw()};$('plus').onclick=()=>{n=Math.min(20,Math.max(0,G.berries-1),n+1);draw()};
  $('bake').onclick=()=>{if(n<1)return toast(G.berries<=1?'Keep your last strawberry for planting':'Put in at least 1 strawberry');G.berries-=n;oven.bake={n,t:3};G.bake=oven.bake;toast('Baking…');furnacePop(oven,back)};};draw()}
-function statuePop(){ensureFoes();const cashN=G.warriors.filter(w=>w.placed).length,cashP=G.warriors.filter(w=>w.placed).reduce((s,w)=>s+NEW_LEVEL_PIES[w.level||1],0);
- const rows=ENEMY_NAMES.map((name,i)=>{const def=foeDefeated(G.foes[i]);return '<div class="saveRow warRow foeRow"><div class="saveInfo"><b>'+name+'</b><br><small>'+enemyStatusText(i)+'</small></div><button data-foe="'+i+'" '+(def?'disabled':'')+'>'+(def?'Defeated':'Attack')+'</button></div>'}).join('');
- popup(menuHead(attackFromSword?'Menu › Attack':'Pie › Attack','Attack','Destroy all 5 statues to win · <b>'+defeatedCount()+' of 5 defeated</b>')+`<p>Who do you want to attack?</p><p>Attacking cashes in all ${cashN} placed soldiers for <b>+${cashN} strawberries and +${cashP} pies</b>, then tap a warrior picture at the top and tap outside the fence to place it — each warrior is automatically the highest level your pies allow (level 3 for 3 pies, level 2 for 1 pie, otherwise level 1), one per tap.<br>Loot: break walls for pies (wood 1, stone 2, gold 3), trample farmland for fruit, statue hits pay 1 strawberry. Ovens are left alone.</p>`+`<button id="menuBack">Back</button>`+rows);$('pop').dataset.page='attack';
- $('menuBack').onclick=attackFromSword?closePop:pieMenuPop;document.querySelectorAll('#pop [data-foe]').forEach(b=>b.onclick=()=>startBattle(+b.dataset.foe))}
+function statuePop(showHelp){ensureFoes();const cashN=G.warriors.filter(w=>w.placed).length,cashP=G.warriors.filter(w=>w.placed).reduce((s,w)=>s+NEW_LEVEL_PIES[w.level||1],0);
+ /* Jacob Dec 19: just the list of people you can attack, no explanation —
+    the explanation (win goal, cash-in, placement, loot, per-enemy status)
+    hides behind the ? button on this menu, same top strip, tap ? to toggle */
+ const rows=ENEMY_NAMES.map((name,i)=>{const def=foeDefeated(G.foes[i]);return '<div class="saveRow warRow foeRow"><div class="saveInfo"><b>'+name+'</b></div><button data-foe="'+i+'" '+(def?'disabled':'')+'>'+(def?'Defeated':'Attack')+'</button></div>'}).join('');
+ const help=showHelp?`<div id="attackHelp" class="helpA"><p><b>Destroy all 5 statues to win · ${defeatedCount()} of 5 defeated</b></p><p>Who do you want to attack?</p><p>Attacking cashes in all ${cashN} placed soldiers for <b>+${cashN} strawberries and +${cashP} pies</b>, then tap a warrior picture at the top and tap outside the fence to place it — each warrior is automatically the highest level your pies allow (level 3 for 3 pies, level 2 for 1 pie, otherwise level 1), one per tap.<br>Loot: break walls for pies (wood 1, stone 2, gold 3), trample farmland for fruit, statue hits pay 1 strawberry. Ovens are left alone.</p><p>${ENEMY_NAMES.map((name,i)=>name+': '+enemyStatusText(i)).join('<br>')}</p></div>`:'';
+ popup(menuHead(attackFromSword?'Menu › Attack':'Pie › Attack','Attack','')+`<button id="menuBack">Back</button><button id="attackHelpBtn" class="${showHelp?'open':''}" aria-expanded="${showHelp?'true':'false'}" aria-label="How attacking works" title="How attacking works">?</button>`+help+rows);$('pop').dataset.page='attack';
+ $('menuBack').onclick=attackFromSword?closePop:pieMenuPop;$('attackHelpBtn').onclick=()=>statuePop(!showHelp);document.querySelectorAll('#pop [data-foe]').forEach(b=>b.onclick=()=>startBattle(+b.dataset.foe))}
 function startBattle(idx){ensureFoes();idx=idx==null?(G.foeIdx||0):idx;if(foeDefeated(G.foes[idx]))return toast(ENEMY_NAMES[idx]+' is already defeated — their statue is destroyed');G.foeIdx=idx;G.bot=G.foes[idx];G.hideWarriors=false;if(G.invasion)return toast('Defend your kingdom first!');if(!G.warriors.length)return toast('Summon some warriors first');
  closePop();G.homeLand=G.land;G.screen='cut';G.mode=null;$('cut').style.display='flex';updateUI();
  setTimeout(()=>{$('cut').style.display='none';G.screen='battle';view.zoom=1;view.panX=view.panY=0;applyView();if(!G.bot||!botDamaged(G.bot)){G.bot=makeBotState(G.homeLand);G.foes[G.foeIdx]=G.bot}G.land=botLandFromState();G.arrows=[];setControl(null);G.over=null;
