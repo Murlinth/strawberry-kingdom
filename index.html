@@ -40,6 +40,9 @@
 .warType.sel{background:#ffd54d;outline:4px solid #c6283d}
 .warIcon{display:block;width:100%;height:100%;background-repeat:no-repeat;background-size:600% 138%;background-position:0 100%}
 #warCost{font-size:16px;line-height:1.15;text-align:center;white-space:nowrap}
+#warPerTapRow{display:flex;align-items:center;gap:7px;width:100%;padding:0 2px}
+#warPerTapLabel{font-size:16px;line-height:1;white-space:nowrap;min-width:64px;text-align:right}
+#warPerTap{flex:1 1 auto;min-width:90px;height:30px;margin:0;accent-color:#c6283d;cursor:pointer}
 body.war #ui{max-width:calc(100vw - 24px)}
 @media(max-width:600px){#warBar{top:60px;padding:4px 5px}.warType{width:50px;height:54px}#warCost{font-size:15px}}
 .tool.place{background:#90caf9;outline:4px solid #1565c0}.tool.remove{background:#ef9a9a;outline:4px solid #c62828}
@@ -142,7 +145,7 @@ body.menuOpen #hideEyeBtn{display:none!important}
 <button class="tool" id="expandBtn" title="Expand your border" aria-label="Expand your border"><img data-asset="expand-icon"><span id="expandN">100</span></button>
 <button class="tool" id="battleBtn" title="Attack another kingdom" aria-label="Attack another kingdom"><img data-asset="attack-icon">Battle</button>
 <button class="tool" id="armyBtn" style="display:none"><img data-asset="warrior-icon"><span id="armyN">0</span></button><button class="tool" id="eyeBtn" title="Take over a warrior" aria-label="Take over a warrior" aria-pressed="false"><img data-asset="eye-icon"></button></div>
-<button class="tool" id="retreatBtn" title="Retreat — end the attack and return home" aria-label="Retreat"><img data-asset="retreat-icon" alt=""></button><div id="warBar"><div id="warTypes"><button class="warType" data-wartype="basic" title="Place Basic warrior" aria-label="Place Basic warrior" aria-pressed="false"><span class="warIcon"></span></button><button class="warType" data-wartype="spear" title="Place Spear warrior" aria-label="Place Spear warrior" aria-pressed="false"><span class="warIcon"></span></button><button class="warType" data-wartype="sword" title="Place Sword warrior" aria-label="Place Sword warrior" aria-pressed="false"><span class="warIcon"></span></button><button class="warType" data-wartype="bow" title="Place Bow warrior" aria-label="Place Bow warrior" aria-pressed="false"><span class="warIcon"></span></button></div><div id="warCost"></div></div><div id="pop"></div>
+<button class="tool" id="retreatBtn" title="Retreat — end the attack and return home" aria-label="Retreat"><img data-asset="retreat-icon" alt=""></button><div id="warBar"><div id="warTypes"><button class="warType" data-wartype="basic" title="Place Basic warrior" aria-label="Place Basic warrior" aria-pressed="false"><span class="warIcon"></span></button><button class="warType" data-wartype="spear" title="Place Spear warrior" aria-label="Place Spear warrior" aria-pressed="false"><span class="warIcon"></span></button><button class="warType" data-wartype="sword" title="Place Sword warrior" aria-label="Place Sword warrior" aria-pressed="false"><span class="warIcon"></span></button><button class="warType" data-wartype="bow" title="Place Bow warrior" aria-label="Place Bow warrior" aria-pressed="false"><span class="warIcon"></span></button></div><div id="warPerTapRow"><label id="warPerTapLabel" for="warPerTap">1 per tap</label><input id="warPerTap" type="range" min="1" max="10" step="1" value="1" aria-label="Warriors placed per tap"></div><div id="warCost"></div></div><div id="pop"></div>
 <div id="cut"><img data-asset="berry-icon"><h1>Strawberry Kingdom</h1></div>
 <div id="zoom"><button id="zin">+</button><button id="zout">−</button><button id="hideEyeBtn" title="Hide warriors" aria-label="Hide warriors" aria-pressed="false"><img data-asset="eye-icon" alt=""></button><button id="zfit">Fit</button></div>
 <div id="touch"><div id="joy"><div id="knob"></div></div><button id="letGo">Let go</button><button id="attackBtn">ATTACK</button></div>
@@ -161,7 +164,7 @@ const IMG={};['grass','tuft','flower','fence','tilled','land1','land2','land3','
 const SHEET={},TYPES=['basic','spear','sword','bow'];
 for(const t of TYPES)for(let l=1;l<=3;l++)for(const a of['idle','walk','act','jab','slash','draw']){const k=(t==='basic'?'normal':t)+'-'+l+'-'+a,im=new Image();if(ASSETS[k]){im.src=ASSETS[k];SHEET[k]=im}}
 let seed=7;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648},ri=n=>Math.floor(rnd()*n);let uid=1;
-const G={screen:'home',mode:null,berries:0,pies:0,wallInv:0,ovenInv:0,land:null,warriors:[],enemies:[],arrows:[],placing:false,control:null,keys:{},joy:{x:0,y:0},attackHeld:false,bake:null,msg:'',msgT:0,msgHistory:[],over:null,invasion:false,nextAttack:300,bot:null,foes:[null,null,null,null,null],foeIdx:0,won:false,hideWarriors:false,autoBuild:true,autoPlant:true,autoBake:true,defaultTap:'warrior'};window.G=G;
+const G={screen:'home',mode:null,berries:0,pies:0,wallInv:0,ovenInv:0,land:null,warriors:[],enemies:[],arrows:[],placing:false,control:null,keys:{},joy:{x:0,y:0},attackHeld:false,bake:null,msg:'',msgT:0,msgHistory:[],over:null,invasion:false,nextAttack:300,bot:null,foes:[null,null,null,null,null],foeIdx:0,won:false,hideWarriors:false,autoBuild:true,autoPlant:true,autoBake:true,defaultTap:'warrior'};window.G=G;G.warPerTap=1;try{const _wpt=+localStorage.getItem('strawberry-kingdom-war-per-tap');if(_wpt>=1&&_wpt<=10)G.warPerTap=Math.round(_wpt)}catch(_){}
 let _warSig='';let attackFromSword=false;/* sword tab opens the same Attack page as Pie > Attack; Back returns to wherever he came from */
 function updateCounters(){const b=$('berryN'),p=$('pieN');if(b&&b.textContent!=G.berries)b.textContent=G.berries;if(p&&p.textContent!=G.pies)p.textContent=G.pies;if(typeof updateWarBar==='function')updateWarBar()}
 /* Message history (Jacob Dec 19): informational messages no longer pop up at
@@ -394,6 +397,7 @@ $('battleBtn').onclick=()=>{if(G.invasion)return toast('Defend your kingdom firs
 function expandBorder(){if(G.invasion)return toast('Controls locked while under attack');if(G.screen!=='home-land')return;const cost=expandCost();if(G.pies<cost)return toast('Expanding needs '+cost+' pies — you have '+G.pies);G.pies-=cost;const shift=o=>{if(o){o.x++;o.y++}};G.land.plots.forEach(shift);G.land.walls.forEach(shift);(G.land.furnaces||[]).forEach(shift);G.warriors.forEach(w=>{w.x++;w.y++;if(w.post){w.post.x++;w.post.y++}w.path=[];w.dest=null});/* fixed enemy kingdoms keep their own size/coords when Jacob expands */setExpansion(EXP+1);G.land.expansions=EXP;const clearedRing=clearRingOccupants(),offRing=removeOffRingWalls();groundReady=false;resize();saveNow();toast('Border expanded! Your land is now '+innerSize()+'×'+innerSize()+' · next expansion '+expandCost()+' pies'+(clearedRing?' · '+clearedRing+' plot/furnace moved off the new grey ring (refunded)':'')+(offRing.n?' · removed '+offRing.n+' off-ring wall'+(offRing.n>1?'s':'')+' (back to wall inventory'+(offRing.pies?', +'+offRing.pies+' upgrade pies':'')+')':''));updateUI()}
 $('armyBtn').onclick=()=>{if(G.invasion&&!G.invasionUpgradePrompt)prePlacedPop()};
 document.querySelectorAll('[data-wartype]').forEach(b=>b.onclick=()=>selectWarType(b.dataset.wartype));
+{const _s=$('warPerTap');if(_s){_s.value=warPerTap();const _l=$('warPerTapLabel');if(_l)_l.textContent=warPerTap()+' per tap';_s.oninput=()=>setWarPerTap(+_s.value);_s.onchange=()=>setWarPerTap(+_s.value)}}
 function toggleHideWarriors(){if(G.screen!=='home-land'||G.invasion)return;G.hideWarriors=!G.hideWarriors;G.mode=null;dragTool=null;toast(G.hideWarriors?'Warriors hidden — tap the eye under the zoom buttons, or Show warriors, to bring them back':'Warriors shown');if($('pop').dataset.page==='warriors'&&$('pop').style.display==='block')homeWarriorPop();updateUI()}
 $('hideEyeBtn').onclick=()=>toggleHideWarriors();
 $('eyeBtn').onclick=()=>{if(G.screen!=='battle'&&!G.invasion)return;
@@ -545,7 +549,7 @@ const HELP_QA=[
 ["How do I make my land bigger?","Open Fruit › Building and tap Expand land. Your border grows by 1 tile on every side (15×15, then 17×17, and so on). It costs 100 pies the first time, then 200, then 300 — 100 more each time."],
 ["How do I attack an enemy?","Tap the sword button at the top (or open Pie › Attack) and choose one of the 5 enemies: Albion, Chandler, Seascape, Camarosa, or Jewel. Your home soldiers are cashed back in as strawberries and pies first, then you place warriors outside that enemy’s fence. Each enemy kingdom is fixed: Albion has 99 level 1 soldiers behind 2 rings of wood walls, Chandler 99 level 2 behind 3 wood rings, Seascape 198 level 2 behind 3 stone rings, Camarosa 297 level 3 behind 4 stone rings, and Jewel 495 level 3 behind 6 gold rings. Bigger armies also simplify their animations so big battles stay smooth. Damage you do to each enemy stays with that enemy, and they slowly rebuild while you play at home. Destroy all 5 statues to win. Tap Retreat to end an attack early and come home."],
 ["How do I retreat from a battle?","While attacking an enemy, tap the Retreat button at the bottom left. The attack ends and you return home with your surviving warriors. You keep any loot you grabbed, and the damage you did to that enemy stays while they slowly rebuild. There is no retreat while your own kingdom is being attacked — defend it, or tap Home and the attack will still be waiting when you come back."],
-["How much does a warrior cost in war?","Tap a warrior picture at the top, then tap the ground — one warrior per tap, 1 strawberry each. They automatically come in at the highest level your pies allow: 3 or more pies = level 3 (costs 3 pies), 1–2 pies = level 2 (costs 1 pie), no pies = level 1. Attacking places them outside the enemy fence; defending places reinforcements inside yours — anywhere inside, even on farmland, walls, or ovens, so a full kingdom never blocks you. Only your statue itself cannot hold a warrior."],
+["How much does a warrior cost in war?","Tap a warrior picture at the top, set the slider under the pictures to 1–10 warriors per tap, then tap the ground — 1 strawberry each, spread around where you tapped. They automatically come in at the highest level your pies allow: 3 or more pies = level 3 (costs 3 pies), 1–2 pies = level 2 (costs 1 pie), no pies = level 1, and the level drops as your pies run out. The slider works the same when defending. Attacking places them outside the enemy fence; defending places reinforcements inside yours — anywhere inside, even on farmland, walls, or ovens, so a full kingdom never blocks you. Only your statue itself cannot hold a warrior."],
 ["What happens when I am attacked?","About every 5 minutes at home, invaders spawn outside your fence — as many as you have warriors, at your levels. You may be asked if you want to upgrade all your warriors first. Place reinforcements with the warrior pictures, reap bushes by tapping them, or take over a defender with the eye button. Damage to your warriors, walls, and statue is saved — nothing heals when the attack ends."],
 ["What do I loot in war?","Breaking a wall pays pies: wood 1, stone 2, gold 3. Running over farmland loots the bush for 1, 2, or 3 strawberries depending on how grown it is. Every hit on the statue pays 1 strawberry. Ovens are left alone. Invaders loot the same things from you, so defend your farms and walls."],
 ["How do I take over a warrior?","In a battle or invasion, tap the eye button at the top right, then tap one of your warriors. A taken-over warrior has 10× lives: level 1 = 10, level 2 = 20, level 3 = 30. Move with the joystick and ATTACK button on phone, or WASD and Space on computer. Let go (or Esc) to go back to watching. If your warrior dies, you jump to the nearest living ally."],
@@ -591,6 +595,14 @@ function homeWarriorPop(){const count=t=>G.warriors.filter(w=>w.type===t).length
   const chosen=pool[Math.floor(Math.random()*pool.length)];releaseTask(chosen);chosen.actT=0;chosen.type=d>0?t:'basic';
   if(typeof saveNow==='function')saveNow();homeWarriorPop()})}
 const NEW_LEVEL_PIES={1:0,2:1,3:3};
+/* Warriors-per-tap slider (Jacob Dec 20): 1-10 under the warrior pictures,
+   applies to attacking AND defending reinforcements; remembered on this
+   device/browser (localStorage, separate from kingdom saves). */
+function warPerTap(){const n=Math.round(+G.warPerTap||1);return Math.min(10,Math.max(1,n))}
+function setWarPerTap(n){G.warPerTap=Math.min(10,Math.max(1,Math.round(+n||1)));
+ try{localStorage.setItem('strawberry-kingdom-war-per-tap',String(G.warPerTap))}catch(_){}
+ const s=$('warPerTap'),l=$('warPerTapLabel');if(s&&+s.value!==G.warPerTap)s.value=G.warPerTap;
+ if(l)l.textContent=G.warPerTap+' per tap';_warSig='';updateWarBar()}
 function autoWarLevel(){return G.pies>=3?3:G.pies>=1?2:1}/* highest level pies allow: L3=3 pies, L2=1 pie, else L1 */
 function canAffordNew(){return G.berries>=2}/* last strawberry stays for planting */
 function warCostText(){const lv=autoWarLevel(),pc=NEW_LEVEL_PIES[lv];
@@ -600,10 +612,11 @@ function warCostText(){const lv=autoWarLevel(),pc=NEW_LEVEL_PIES[lv];
 function updateWarBar(){const bar=$('warBar');if(!bar)return;
  const show=(G.screen==='battle'||G.invasion)&&!G.invasionUpgradePrompt&&!G.over;
  const lv=autoWarLevel(),sel=G.placing&&G.placeNew?G.placeNew.type:'';
- const sig=[show,lv,sel,G.berries>=2,G.berries<1].join('|');
+ const sig=[show,lv,sel,G.berries>=2,G.berries<1,warPerTap()].join('|');
  if(sig===_warSig)return;_warSig=sig;
  bar.style.display=show?'flex':'none';if(!show)return;
  $('warCost').textContent=warCostText();
+ {const s=$('warPerTap'),l=$('warPerTapLabel');if(s&&+s.value!==warPerTap())s.value=warPerTap();if(l)l.textContent=warPerTap()+' per tap'}
  document.querySelectorAll('[data-wartype]').forEach(b=>{const t=b.dataset.wartype;
   const im=SHEET[(t==='basic'?'normal':t)+'-'+lv+'-idle'],icon=b.querySelector('.warIcon');
   if(im&&icon)icon.style.backgroundImage='url("'+im.src+'")';/* Jacob's actual warrior sprite, frame 1 */
@@ -616,26 +629,39 @@ function selectWarType(t){if(G.screen!=='battle'&&!G.invasion)return;
   toast(G.invasion?'Warrior placement off — tap a warrior to take over, or tap full bushes to reap':'Warrior placement off — tap a warrior picture at the top to place one');updateUI();return}
  G.eyeArm=false;G.newType=t;G.placeNew={type:t};G.placeType=null;G.placing=true;
  if(G.berries<2)toast(G.berries<1?'No strawberries — reap or loot before placing a warrior':'Keep your last strawberry for planting');
- else toast('Tap '+(G.invasion?'inside your fence':'outside the fence')+' to place a level '+autoWarLevel()+' '+t+' warrior — one per tap');
+ else toast('Tap '+(G.invasion?'inside your fence':'outside the fence')+' to place '+warPerTap()+' '+t+' warrior'+(warPerTap()===1?'':'s')+' per tap, starting at level '+autoWarLevel()+' (level drops as pies run out)');
  updateUI()}
 function cashInWarriors(){const list=G.warriors.filter(w=>w.hp>0);/* all soldiers placed at home; startBattle un-places them first */
  const berries=list.length,pies=list.reduce((s,w)=>s+NEW_LEVEL_PIES[w.level||1],0);
  G.berries+=berries;G.pies+=pies;G.warriors=G.warriors.filter(w=>!list.includes(w));
  G.cashed={n:list.length,berries,pies};return G.cashed}
-function placeNewWarrior(x,y){const sel=G.placeNew;if(!sel)return false;const level=autoWarLevel(),pieCost=NEW_LEVEL_PIES[level];/* auto highest level pies allow, one warrior per tap */
+function placeNewWarrior(x,y){const sel=G.placeNew;if(!sel)return false;
  if(G.berries<2){toast(G.berries<1?'No strawberries — reap or loot to place a warrior':'Keep your last strawberry for planting');G.placing=false;G.placeNew=null;updateUI();return true}
- /* Jacob Dec 18: place exactly where tapped — farmland, walls, ovens and grey ring spaces are all fine; only the zone and the statue footprint block placement */
+ /* Jacob Dec 18: place where tapped — farmland, walls, ovens and grey ring spaces are all fine; only the zone and the statue footprint block placement.
+    Dec 20 slider: up to N per tap, spread on distinct nearby tiles (ring by ring around the tap),
+    each warrior auto-leveled from the pies left at that moment, last strawberry always kept. */
  if(G.invasion){if(!inside(x,y)){toast('Place new warriors inside your fence');return true}
   if(statueTile(x,y)){toast('That is your statue — place warriors around it');return true}}
  else if(x>=IN-1&&x<=IN2+1&&y>=IN-1&&y<=IN2+1){toast('Place warriors outside the fence');return true}
- G.berries--;G.pies-=pieCost;
- const w=newWarrior(x,y,false,sel.type,level);w.placed=true;w.post={x:w.x,y:w.y};G.warriors.push(w);
+ const want=warPerTap(),occupied=new Set();
+ for(const w of G.warriors.concat(G.enemies||[]))if(w&&!w.dead&&w.hp>0)occupied.add(Math.floor(w.x)+','+Math.floor(w.y));
+ const zoneOk=(tx,ty)=>tx>=0&&ty>=0&&tx<W&&ty<W&&!occupied.has(tx+','+ty)&&(G.invasion?(inside(tx,ty)&&!statueTile(tx,ty)):!(tx>=IN-1&&tx<=IN2+1&&ty>=IN-1&&ty<=IN2+1));
+ const offsets=[];for(let dy=-14;dy<=14;dy++)for(let dx=-14;dx<=14;dx++)offsets.push([dx,dy]);
+ offsets.sort((a,b)=>Math.max(Math.abs(a[0]),Math.abs(a[1]))-Math.max(Math.abs(b[0]),Math.abs(b[1]))||(a[0]*a[0]+a[1]*a[1])-(b[0]*b[0]+b[1]*b[1])||a[1]-b[1]||a[0]-b[0]);
+ let placed=0,piesSpent=0;const levels={};
+ for(const[dx,dy]of offsets){if(placed>=want||G.berries<2)break;
+  const tx=x+dx,ty=y+dy;if(!zoneOk(tx,ty))continue;
+  const level=autoWarLevel(),pieCost=NEW_LEVEL_PIES[level];/* recomputed per warrior as pies deplete */
+  G.berries--;G.pies-=pieCost;piesSpent+=pieCost;levels[level]=(levels[level]||0)+1;
+  const w=newWarrior(tx,ty,false,sel.type,level);w.placed=true;w.post={x:w.x,y:w.y};G.warriors.push(w);
+  occupied.add(tx+','+ty);placed++}
+ if(!placed){toast('No room to place a warrior there — tap a more open spot');updateUI();return true}
  if(G.screen==='battle')G.battlePlacedOnce=true;
  G.reinforcePrompted=false;
  const keep=G.berries>=2;if(!keep){G.placing=false;G.placeNew=null}
- toast('Placed a level '+level+' '+sel.type+' warrior (-1 strawberry'+(pieCost?', -'+pieCost+' pie'+(pieCost===1?'':'s'):'')+')'+(keep?' — tap again for another':' · '+(G.berries<1?'no strawberries left':'keep your last strawberry for planting')));
+ const lvText=[3,2,1].filter(l=>levels[l]).map(l=>levels[l]+'× level '+l).join(', ');
+ toast('Placed '+placed+' '+sel.type+' warrior'+(placed===1?'':'s')+' ('+lvText+') (-'+placed+' strawberr'+(placed===1?'y':'ies')+(piesSpent?', -'+piesSpent+' pie'+(piesSpent===1?'':'s'):'')+')'+(placed<want&&!keep?' · '+(G.berries<1?'no strawberries left':'keep your last strawberry for planting'):keep?' — tap again for more':' · '+(G.berries<1?'no strawberries left':'keep your last strawberry for planting')));
  updateUI();if(typeof saveNow==='function')saveNow();return true}
-
 function upgradeWarrior(w){if(!w||w.level>=3)return false;const cost=w.level===1?1:2;if(G.pies<cost)return false;
  G.pies-=cost;w.level++;if(w.boosted){w.hp+=10;w.maxHp=w.level*10}else{w.maxHp=w.level;w.hp=w.level}return true}
 function upgradeAllWarriors(){let n=0,spent=0;/* lowest level first, round-robin: pies spread across the army */
@@ -683,7 +709,7 @@ function statuePop(showHelp){ensureFoes();const cashN=G.warriors.filter(w=>w.pla
     the explanation (win goal, cash-in, placement, loot, per-enemy status)
     hides behind the ? button on this menu, same top strip, tap ? to toggle */
  const rows=ENEMY_NAMES.map((name,i)=>{const def=foeDefeated(G.foes[i]);return '<div class="saveRow warRow foeRow"><div class="saveInfo"><b>'+name+'</b></div><button data-foe="'+i+'" '+(def?'disabled':'')+'>'+(def?'Defeated':'Attack')+'</button></div>'}).join('');
- const help=showHelp?`<div id="attackHelp" class="helpA"><p><b>Destroy all 5 statues to win · ${defeatedCount()} of 5 defeated</b></p><p>Who do you want to attack?</p><p>Attacking cashes in all ${cashN} placed soldiers for <b>+${cashN} strawberries and +${cashP} pies</b>, then tap a warrior picture at the top and tap outside the fence to place it — each warrior is automatically the highest level your pies allow (level 3 for 3 pies, level 2 for 1 pie, otherwise level 1), one per tap.<br>Loot: break walls for pies (wood 1, stone 2, gold 3), trample farmland for fruit, statue hits pay 1 strawberry. Ovens are left alone.</p><p>${ENEMY_NAMES.map((name,i)=>name+': '+enemyStatusText(i)).join('<br>')}</p></div>`:'';
+ const help=showHelp?`<div id="attackHelp" class="helpA"><p><b>Destroy all 5 statues to win · ${defeatedCount()} of 5 defeated</b></p><p>Who do you want to attack?</p><p>Attacking cashes in all ${cashN} placed soldiers for <b>+${cashN} strawberries and +${cashP} pies</b>, then tap a warrior picture at the top, set the slider under the pictures (1–10 warriors per tap), and tap outside the fence to place them — each warrior is automatically the highest level your pies allow (level 3 for 3 pies, level 2 for 1 pie, otherwise level 1).<br>Loot: break walls for pies (wood 1, stone 2, gold 3), trample farmland for fruit, statue hits pay 1 strawberry. Ovens are left alone.</p><p>${ENEMY_NAMES.map((name,i)=>name+': '+enemyStatusText(i)).join('<br>')}</p></div>`:'';
  popup(menuHead(attackFromSword?'Menu › Attack':'Pie › Attack','Attack','')+`<button id="menuBack">Back</button><button id="attackHelpBtn" class="${showHelp?'open':''}" aria-expanded="${showHelp?'true':'false'}" aria-label="How attacking works" title="How attacking works">?</button>`+help+rows);$('pop').dataset.page='attack';
  $('menuBack').onclick=attackFromSword?closePop:pieMenuPop;$('attackHelpBtn').onclick=()=>statuePop(!showHelp);document.querySelectorAll('#pop [data-foe]').forEach(b=>b.onclick=()=>startBattle(+b.dataset.foe))}
 function startBattle(idx){ensureFoes();idx=idx==null?(G.foeIdx||0):idx;if(foeDefeated(G.foes[idx]))return toast(ENEMY_NAMES[idx]+' is already defeated — their statue is destroyed');G.foeIdx=idx;G.bot=G.foes[idx];G.hideWarriors=false;if(G.invasion)return toast('Defend your kingdom first!');if(!G.warriors.length)return toast('Summon some warriors first');
